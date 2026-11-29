@@ -54,7 +54,39 @@ public class GrupoController {
                 participante.getId());
     }
 
+    @PutMapping("/{grupoId}/mis-hijos")
+    public AsociarHijosResponse asociarHijos(
+            @PathVariable String grupoId,
+            @RequestBody AsociarHijosRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        Participante participante = obtenerParticipante(jwt);
+
+        try {
+            MembresiaGrupo membresia =
+                    grupoService.asociarHijosAlGrupo(
+                            grupoId,
+                            participante.getId(),
+                            request.hijosIds());
+
+            return new AsociarHijosResponse(
+                    membresia.getGrupoId(),
+                    membresia.getHijosIds());
+
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    e.getMessage());
+        }
+    }
+
     private Participante obtenerParticipante(Jwt jwt) {
+
+        if (jwt == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Debe iniciar sesión.");
+        }
 
         return participanteRepository.findByEmail(jwt.getSubject())
                 .filter(Participante::isActivo)
@@ -64,5 +96,13 @@ public class GrupoController {
     }
 
     public record CrearGrupoRequest(String nombre) {
+    }
+
+    public record AsociarHijosRequest(List<String> hijosIds) {
+    }
+
+    public record AsociarHijosResponse(
+            String grupoId,
+            List<String> hijosIds) {
     }
 }
