@@ -116,6 +116,39 @@ public class VotacionGrupoService {
         return vistaDe(votacion, membresia);
     }
 
+    // Consulta previa: solo invocar tras validar el código de invitación.
+    @Transactional
+    public ConsultaVotacionIngreso consultarParaIngreso(String grupoId) {
+        var ciclo = cicloRepository.findByGrupoIdAndActivoTrue(grupoId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "El grupo no tiene un ciclo lectivo activo."));
+
+        VotacionIndice votacion = buscarVotacion(grupoId, ciclo.getId());
+        actualizarEstadoSiVencio(votacion);
+
+        var opciones = votacion.getOpciones().stream()
+                .map(o -> new OpcionIngreso(o.getIndice(),
+                        o.getCantidadUnidades()))
+                .toList();
+
+        return new ConsultaVotacionIngreso(
+                votacion.getId(), ciclo.getId(), votacion.getEstado(),
+                votacion.getFechaVencimiento(), opciones,
+                votacion.getIndiceElegido(), votacion.getCantidadUnidades());
+    }
+
+    public record OpcionIngreso(String indice, double cantidadUnidades) {}
+
+    public record ConsultaVotacionIngreso(
+            String votacionId,
+            String cicloLectivoId,
+            String estado,
+            Instant fechaVencimiento,
+            List<OpcionIngreso> opciones,
+            String indiceElegido,
+            Double cantidadUnidades) {}
+
     @Transactional
     public VotacionGrupoResponse votar(
             String grupoId,

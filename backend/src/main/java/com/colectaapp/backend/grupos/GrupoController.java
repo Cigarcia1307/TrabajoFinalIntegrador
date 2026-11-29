@@ -2,6 +2,8 @@ package com.colectaapp.backend.grupos;
 
 import com.colectaapp.backend.indices.dto.IndicesDtos.NuevaVotacionRequest;
 import com.colectaapp.backend.indices.dto.IndicesDtos.OpcionRequest;
+import com.colectaapp.backend.indices.votacion.VotacionGrupoService;
+import com.colectaapp.backend.indices.votacion.VotacionGrupoService.ConsultaVotacionIngreso;
 import com.colectaapp.backend.participantes.Participante;
 import com.colectaapp.backend.participantes.ParticipanteRepository;
 
@@ -27,17 +29,30 @@ public class GrupoController {
     private final GrupoService grupoService;
     private final CreacionGrupoService creacionGrupoService;
     private final ParticipanteRepository participanteRepository;
+    private final InvitacionGrupoService invitacionGrupoService;
+    private final IngresoGrupoService ingresoGrupoService;
+    private final GrupoRepository grupoRepository;
+    private final VotacionGrupoService votacionGrupoService;
 
     public GrupoController(
             GrupoService grupoService,
             CreacionGrupoService creacionGrupoService,
-            ParticipanteRepository participanteRepository) {
+            ParticipanteRepository participanteRepository,
+            InvitacionGrupoService invitacionGrupoService,
+            IngresoGrupoService ingresoGrupoService,
+            GrupoRepository grupoRepository,
+            VotacionGrupoService votacionGrupoService) {
 
         this.grupoService = grupoService;
         this.creacionGrupoService = creacionGrupoService;
         this.participanteRepository = participanteRepository;
+        this.invitacionGrupoService = invitacionGrupoService;
+        this.ingresoGrupoService = ingresoGrupoService;
+        this.grupoRepository = grupoRepository;
+        this.votacionGrupoService = votacionGrupoService;
     }
 
+    // Crear un grupo completo.
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public CreacionGrupoService.CreacionGrupoResponse crearGrupo(
@@ -63,6 +78,7 @@ public class GrupoController {
         }
     }
 
+    // Obtener los grupos del usuario autenticado.
     @GetMapping("/mis-grupos")
     public List<Grupo> obtenerMisGrupos(
             @AuthenticationPrincipal Jwt jwt) {
@@ -73,6 +89,80 @@ public class GrupoController {
                 participante.getId());
     }
 
+    // Consultar el grupo y sus condiciones mediante invitación.
+    @PostMapping("/invitaciones/consultar")
+    public ConsultaInvitacionResponse consultarInvitacion(
+            @Valid @RequestBody ConsultarInvitacionRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        obtenerParticipante(jwt);
+
+        InvitacionGrupo invitacion =
+                invitacionGrupoService.validarCodigo(
+                        request.codigo());
+
+        Grupo grupo = grupoRepository
+                .findById(invitacion.getGrupoId())
+                .filter(Grupo::isActivo)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "El grupo no existe o está inactivo."));
+
+        ConsultaVotacionIngreso votacion =
+                votacionGrupoService.consultarParaIngreso(
+                        grupo.getId());
+
+        return new ConsultaInvitacionResponse(
+                grupo.getId(),
+                grupo.getNombre(),
+                votacion);
+    }
+
+    // Ingresar a un grupo mediante invitación.
+    @PostMapping("/ingresar")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IngresoGrupoService.IngresoGrupoResponse ingresarGrupo(
+            @Valid @RequestBody IngresarGrupoRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        Participante participante = obtenerParticipante(jwt);
+
+        try {
+
+            return ingresoGrupoService.ingresarAlGrupo(
+                    request.codigo(),
+                    participante.getId(),
+                    request.hijosIds(),
+                    request.aceptaCondiciones(),
+                    request.indiceVotado(),
+                    request.votacionId(),
+                    request.indiceAceptado(),
+                    request.cantidadAceptada());
+
+        } catch (IllegalArgumentException e) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    e.getMessage());
+        }
+    }
+
+    // Regenerar el código de invitación.
+    @PostMapping("/{grupoId}/invitaciones/regenerar")
+    @ResponseStatus(HttpStatus.CREATED)
+    public InvitacionGrupoService.InvitacionGrupoResponse
+    regenerarInvitacion(
+            @PathVariable String grupoId,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        Participante participante = obtenerParticipante(jwt);
+
+        return invitacionGrupoService.regenerarInvitacion(
+                grupoId,
+                participante.getId());
+    }
+
+    // Asociar los hijos seleccionados al grupo.
     @PutMapping("/{grupoId}/mis-hijos")
     public AsociarHijosResponse asociarHijos(
             @PathVariable String grupoId,
@@ -101,6 +191,7 @@ public class GrupoController {
         }
     }
 
+    // Obtener el participante autenticado.
     private Participante obtenerParticipante(Jwt jwt) {
 
         if (jwt == null) {
@@ -117,6 +208,7 @@ public class GrupoController {
                         "El usuario no existe o está inactivo."));
     }
 
+    // DTO para crear un grupo.
     public record CrearGrupoRequest(
 
             @NotBlank
@@ -133,7 +225,43 @@ public class GrupoController {
             List<@NotNull @Valid OpcionRequest> opciones) {
     }
 
+    // DTO para consultar una invitación.
+    public record ConsultarInvitacionRequest(
+
+            @NotBlank
+            String codigo) {
+    }
+
+    public record ConsultaInvitacionResponse(
+            String grupoId,
+            String nombre,
+            ConsultaVotacionIngreso votacion) {
+    }
+
+    // DTO para ingresar a un grupo.
+    public record IngresarGrupoRequest(
+
+            @NotBlank
+            String codigo,
+
+            @NotEmpty
+            List<@NotBlank String> hijosIds,
+
+            @NotBlank
+            String votacionId,
+
+            boolean aceptaCondiciones,
+
+            String indiceVotado,
+
+            String indiceAceptado,
+
+            Double cantidadAceptada) {
+    }
+
+    // DTO para asociar hijos.
     public record AsociarHijosRequest(
+
             @NotEmpty
             List<@NotBlank String> hijosIds) {
     }
