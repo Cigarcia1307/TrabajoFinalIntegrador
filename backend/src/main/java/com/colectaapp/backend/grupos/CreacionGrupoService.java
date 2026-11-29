@@ -5,6 +5,7 @@ import com.colectaapp.backend.colectas.CicloLectivoService;
 import com.colectaapp.backend.indices.dto.IndicesDtos.NuevaVotacionRequest;
 import com.colectaapp.backend.indices.dto.IndicesDtos.VotacionGrupoResponse;
 import com.colectaapp.backend.indices.votacion.VotacionGrupoService;
+import com.colectaapp.backend.grupos.InvitacionGrupoService.InvitacionGrupoResponse;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,15 +18,18 @@ public class CreacionGrupoService {
     private final GrupoService grupoService;
     private final CicloLectivoService cicloLectivoService;
     private final VotacionGrupoService votacionGrupoService;
+    private final InvitacionGrupoService invitacionGrupoService;
 
     public CreacionGrupoService(
             GrupoService grupoService,
             CicloLectivoService cicloLectivoService,
-            VotacionGrupoService votacionGrupoService) {
+            VotacionGrupoService votacionGrupoService,
+            InvitacionGrupoService invitacionGrupoService) {
 
         this.grupoService = grupoService;
         this.cicloLectivoService = cicloLectivoService;
         this.votacionGrupoService = votacionGrupoService;
+        this.invitacionGrupoService = invitacionGrupoService;
     }
 
     @Transactional
@@ -61,18 +65,26 @@ public class CreacionGrupoService {
                         participanteId,
                         opcionesVotacion);
 
-        // 5. Devolver el resultado completo.
+        // 5. Generar el código de invitación.
+        InvitacionGrupoResponse invitacion =
+                invitacionGrupoService.generarInvitacion(
+                        grupo.getId(),
+                        participanteId);
+
+        // 6. Devolver el resultado completo.
         return new CreacionGrupoResponse(
                 grupo,
                 ciclo,
                 membresia.getHijosIds(),
-                votacion);
+                votacion,
+                invitacion);
     }
 
     public record CreacionGrupoResponse(
             Grupo grupo,
             CicloLectivo ciclo,
             List<String> hijosIds,
-            VotacionGrupoResponse votacion) {
+            VotacionGrupoResponse votacion,
+            InvitacionGrupoResponse invitacion) {
     }
 }

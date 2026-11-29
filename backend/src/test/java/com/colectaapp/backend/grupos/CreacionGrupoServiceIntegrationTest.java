@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -22,11 +23,13 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 
 import java.time.LocalDate;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 @SpringBootTest(properties = {
         "spring.mongodb.database=gestion_cumpleanos_multigrupos_test",
@@ -52,6 +55,12 @@ class CreacionGrupoServiceIntegrationTest {
 
     @Autowired
     private ParticipanteRepository participanteRepository;
+
+    @Autowired
+    private InvitacionGrupoService invitacionService;
+
+    @MockitoSpyBean
+    private InvitacionGrupoRepository invitacionRepository;
 
     @Autowired
     private MongoTemplate mongoTemplate;
@@ -113,9 +122,9 @@ class CreacionGrupoServiceIntegrationTest {
                 opciones);
     }
 
-    // 1. Persistencia completa.
+    // 1. Persistencia completa, incluida la invitación.
     @Test
-    void guardaGrupoMembresiaCicloYVotacion() {
+    void guardaGrupoMembresiaCicloVotacionEInvitacion() {
 
         var respuesta = crearGrupo(
                 "Integracion-" + UUID.randomUUID(),
@@ -152,6 +161,51 @@ class CreacionGrupoServiceIntegrationTest {
         assertEquals(VotacionIndice.ABIERTA, votacion.getEstado());
         assertEquals(3, votacion.getOpciones().size());
         assertNotNull(votacion.getFechaVencimiento());
+
+        // Comprobar la invitación generada automáticamente.
+        assertNotNull(respuesta.invitacion());
+
+        assertEquals(
+                grupoId,
+                respuesta.invitacion().grupoId());
+
+        assertNotNull(respuesta.invitacion().codigo());
+
+        assertEquals(
+                22,
+                respuesta.invitacion().codigo().length());
+
+        var invitaciones = invitacionRepository
+                .findByGrupoId(grupoId);
+
+        assertEquals(1, invitaciones.size());
+
+        InvitacionGrupo invitacion = invitaciones.getFirst();
+
+        assertTrue(invitacion.isActiva());
+
+        assertEquals(
+                participanteId,
+                invitacion.getCreadaPor());
+
+        assertNotEquals(
+                respuesta.invitacion().codigo(),
+                invitacion.getCodigoHash());
+
+        assertEquals(
+                64,
+                invitacion.getCodigoHash().length());
+
+        assertTrue(
+                invitacion.getFechaExpiracion()
+                        .isAfter(Instant.now()));
+
+        var validada = invitacionService.validarCodigo(
+                respuesta.invitacion().codigo());
+
+        assertEquals(
+                invitacion.getId(),
+                validada.getId());
     }
 
     // 2. Rollback completo si falla la votación.
@@ -170,6 +224,7 @@ class CreacionGrupoServiceIntegrationTest {
         long membresiasAntes = membresiaRepository.count();
         long ciclosAntes = cicloRepository.count();
         long votacionesAntes = votacionRepository.count();
+        long invitacionesAntes = invitacionRepository.count();
 
         var error = assertThrows(
                 ResponseStatusException.class,
@@ -190,6 +245,7 @@ class CreacionGrupoServiceIntegrationTest {
         assertEquals(membresiasAntes, membresiaRepository.count());
         assertEquals(ciclosAntes, cicloRepository.count());
         assertEquals(votacionesAntes, votacionRepository.count());
+        assertEquals(invitacionesAntes, invitacionRepository.count());
     }
 
     // 3. Dos grupos independientes durante el mismo año.
@@ -235,6 +291,85 @@ class CreacionGrupoServiceIntegrationTest {
         assertEquals(2, membresiaRepository
                 .findByParticipanteIdAndActivoTrue(participanteId)
                 .size());
+
+        // Cada grupo tiene su propio código.
+        assertNotEquals(
+                primero.invitacion().codigo(),
+                segundo.invitacion().codigo());
+
+        var invitacionPrimera = invitacionService.validarCodigo(
+                primero.invitacion().codigo());
+
+        var invitacionSegunda = invitacionService.validarCodigo(
+                segundo.invitacion().codigo());
+
+        assertEquals(
+                primero.grupo().getId(),
+                invitacionPrimera.getGrupoId());
+
+        assertEquals(
+                segundo.grupo().getId(),
+                invitacionSegunda.getGrupoId());
+
+        assertEquals(1, invitacionRepository
+                .findByGrupoId(primero.grupo().getId())
+                .size());
+
+        assertEquals(1, invitacionRepository
+                .findByGrupoId(segundo.grupo().getId())
+                .size());
+    }
+
+    // 4. Rollback completo si falla la invitación.
+    @Test
+    void revierteTodoSiFallaInvitacion() {
+
+        String nombreGrupo =
+                "Rollback-Invitacion-" + UUID.randomUUID();
+
+        long gruposAntes = grupoRepository.count();
+        long membresiasAntes = membresiaRepository.count();
+        long ciclosAntes = cicloRepository.count();
+        long votacionesAntes = votacionRepository.count();
+        long invitacionesAntes = invitacionRepository.count();
+
+        doThrow(new IllegalStateException(
+                "Fallo simulado al guardar la invitación"))
+                .when(invitacionRepository)
+                .save(any(InvitacionGrupo.class));
+
+        try {
+
+            var error = assertThrows(
+                    IllegalStateException.class,
+                    () -> crearGrupo(
+                            nombreGrupo,
+                            opcionesValidas()));
+
+            assertEquals(
+                    "Fallo simulado al guardar la invitación",
+                    error.getMessage());
+
+            verify(invitacionRepository)
+                    .save(any(InvitacionGrupo.class));
+
+        } finally {
+
+            reset(invitacionRepository);
+        }
+
+        assertFalse(grupoRepository
+                .existsByNombreIgnoreCaseAndActivoTrue(nombreGrupo));
+
+        assertTrue(membresiaRepository
+                .findByParticipanteIdAndActivoTrue(participanteId)
+                .isEmpty());
+
+        assertEquals(gruposAntes, grupoRepository.count());
+        assertEquals(membresiasAntes, membresiaRepository.count());
+        assertEquals(ciclosAntes, cicloRepository.count());
+        assertEquals(votacionesAntes, votacionRepository.count());
+        assertEquals(invitacionesAntes, invitacionRepository.count());
     }
 
     // Eliminar únicamente los datos creados por estas pruebas.
@@ -257,6 +392,11 @@ class CreacionGrupoServiceIntegrationTest {
         for (Grupo grupo : grupos) {
 
             String grupoId = grupo.getId();
+
+            mongoTemplate.remove(
+                    Query.query(
+                            Criteria.where("grupoId").is(grupoId)),
+                    InvitacionGrupo.class);
 
             mongoTemplate.remove(
                     Query.query(
