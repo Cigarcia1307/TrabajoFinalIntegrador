@@ -1,4 +1,3 @@
-
 package com.colectaapp.backend.colectas;
 
 import com.colectaapp.backend.aportes.Aporte;
@@ -22,6 +21,15 @@ public class Colecta {
 
     @Id
     private String id;
+
+    @Field("grupo_id")
+    private String grupoId;
+
+    @Field("ciclo_lectivo_id")
+    private String cicloLectivoId;
+
+    @Field("beneficiario_id")
+    private String beneficiarioId;
 
     @Field("ciclo_lectivo")
     private int cicloLectivo;
