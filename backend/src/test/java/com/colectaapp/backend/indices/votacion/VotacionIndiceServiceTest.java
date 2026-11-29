@@ -60,7 +60,7 @@ class VotacionIndiceServiceTest {
         });
 
         List<Participante> activos = List.of(participante("admin"), participante("maria"), participante("carlos"));
-        when(participanteRepository.findByActivoTrue()).thenReturn(activos);
+        when(participanteRepository.findByActivoTrueAndAccesoLegadoTrue()).thenReturn(activos);
         for (Participante p : activos) {
             when(participanteRepository.findByEmail(p.getEmail())).thenReturn(Optional.of(p));
             when(participanteRepository.findById(p.getId())).thenReturn(Optional.of(p));

@@ -1,15 +1,18 @@
-
 package com.colectaapp.backend;
 
+import java.util.ArrayList;
 import java.util.List;
+
+import com.colectaapp.backend.participantes.ParticipanteRepository;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
-import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -19,39 +22,65 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class SecurityConfig {
 
         @Bean
-        public JwtAuthenticationConverter jwtAuthenticationConverter() {
-                JwtGrantedAuthoritiesConverter authoritiesConverter = new JwtGrantedAuthoritiesConverter();
+        public JwtAuthenticationConverter jwtAuthenticationConverter(
+                ParticipanteRepository participanteRepository) {
 
-                authoritiesConverter.setAuthoritiesClaimName("rol");
-                authoritiesConverter.setAuthorityPrefix("ROLE_");
+                JwtAuthenticationConverter converter =
+                        new JwtAuthenticationConverter();
 
-                JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+                converter.setJwtGrantedAuthoritiesConverter(jwt -> {
 
-                converter.setJwtGrantedAuthoritiesConverter(authoritiesConverter);
+                        List<GrantedAuthority> authorities = new ArrayList<>();
+
+                        participanteRepository.findByEmail(jwt.getSubject())
+                                .filter(p -> p.isActivo())
+                                .ifPresent(p -> {
+
+                                        authorities.add(
+                                                new SimpleGrantedAuthority("CUENTA_ACTIVA"));
+
+                                        authorities.add(
+                                                new SimpleGrantedAuthority(
+                                                        "ROLE_" + p.getRol().name()));
+
+                                        if (p.isAccesoLegado()) {
+
+                                                authorities.add(
+                                                        new SimpleGrantedAuthority("ACCESO_LEGADO"));
+
+                                                authorities.add(
+                                                        new SimpleGrantedAuthority(
+                                                                "LEGADO_" + p.getRol().name()));
+                                        }
+                                });
+
+                        return authorities;
+                });
 
                 return converter;
         }
 
         @Bean
         public CorsConfigurationSource corsConfigurationSource() {
+
                 CorsConfiguration config = new CorsConfiguration();
 
-                // Puertos utilizados por React durante el desarrollo.
                 config.setAllowedOrigins(List.of(
-                                "http://localhost:5173",
-                                "http://localhost:5174",
-                                "http://localhost:5175",
-                                "https://colectaapp-frontend.onrender.com"));
+                        "http://localhost:5173",
+                        "http://localhost:5174",
+                        "http://localhost:5175",
+                        "https://colectaapp-frontend.onrender.com"));
 
                 config.setAllowedMethods(List.of(
-                                "GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+                        "GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 
                 config.setAllowedHeaders(List.of(
-                                "Authorization", "Content-Type"));
+                        "Authorization", "Content-Type"));
 
                 config.setAllowCredentials(false);
 
-                UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+                UrlBasedCorsConfigurationSource source =
+                        new UrlBasedCorsConfigurationSource();
 
                 source.registerCorsConfiguration("/**", config);
 
@@ -60,49 +89,82 @@ public class SecurityConfig {
 
         @Bean
         public SecurityFilterChain securityFilterChain(
-                        HttpSecurity http,
-                        JwtAuthenticationConverter jwtAuthenticationConverter)
-                        throws Exception {
+                HttpSecurity http,
+                JwtAuthenticationConverter jwtAuthenticationConverter)
+                throws Exception {
 
                 http
-                                // Habilitar CORS para el frontend React.
-                                .cors(cors -> {
-                                })
-                                .csrf(csrf -> csrf.disable())
-                                .sessionManagement(session -> session
-                                                .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                                .authorizeHttpRequests(auth -> auth
-                                                .requestMatchers("/api/auth/login")
-                                                .permitAll()
-                                                .requestMatchers("/api/auth/registro")
-                                                .permitAll()
-                                                .requestMatchers(
-                                                                HttpMethod.GET,
-                                                                "/api/auth/me")
-                                                .authenticated()
-                                                .requestMatchers(
-                                                                HttpMethod.POST,
-                                                                "/api/auth/invitaciones")
-                                                .hasRole("ADMINISTRADOR")
-                                                .requestMatchers(
-                                                                HttpMethod.POST,
-                                                                "/api/participantes")
-                                                .hasRole("ADMINISTRADOR")
-                                                .requestMatchers(
-                                                                HttpMethod.PATCH,
-                                                                "/api/participantes/*/baja")
-                                                .hasRole("ADMINISTRADOR")
-                                                .requestMatchers("/api/participantes/**")
-                                                .hasAnyRole("ADMINISTRADOR", "PARTICIPANTE")
-                                                .requestMatchers(
-                                                                HttpMethod.POST,
-                                                                "/api/voluntarios/*")
-                                                .hasRole("PARTICIPANTE")
-                                                .anyRequest().authenticated())
-                                .oauth2ResourceServer(oauth2 -> oauth2
-                                                .jwt(jwt -> jwt
-                                                                .jwtAuthenticationConverter(
-                                                                                jwtAuthenticationConverter)));
+                        .cors(cors -> {})
+                        .csrf(csrf -> csrf.disable())
+
+                        .sessionManagement(session -> session
+                                .sessionCreationPolicy(
+                                        SessionCreationPolicy.STATELESS))
+
+                        .authorizeHttpRequests(auth -> auth
+
+                                // Endpoints públicos.
+                                .requestMatchers(
+                                        HttpMethod.POST,
+                                        "/api/auth/login",
+                                        "/api/auth/registro")
+                                .permitAll()
+
+                                // Cuenta autenticada y activa.
+                                .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/api/auth/me")
+                                .hasAuthority("CUENTA_ACTIVA")
+
+                                // Nuevo sistema de multigrupos.
+                                .requestMatchers(
+                                        "/api/grupos/**",
+                                        "/api/cuenta",
+                                        "/api/cuenta/**")
+                                .hasAuthority("CUENTA_ACTIVA")
+
+                                // Invitaciones del sistema anterior.
+                                .requestMatchers(
+                                        HttpMethod.POST,
+                                        "/api/auth/invitaciones")
+                                .hasAuthority("LEGADO_ADMINISTRADOR")
+
+                                // Administración anterior.
+                                .requestMatchers(
+                                        HttpMethod.POST,
+                                        "/api/participantes")
+                                .hasAuthority("LEGADO_ADMINISTRADOR")
+
+                                .requestMatchers(
+                                        HttpMethod.PATCH,
+                                        "/api/participantes/*/baja")
+                                .hasAuthority("LEGADO_ADMINISTRADOR")
+
+                                // Participantes del sistema anterior.
+                                .requestMatchers("/api/participantes/**")
+                                .hasAuthority("ACCESO_LEGADO")
+
+                                .requestMatchers(
+                                        HttpMethod.POST,
+                                        "/api/voluntarios/*")
+                                .hasAuthority("LEGADO_PARTICIPANTE")
+
+                                // Módulos pendientes de migración.
+                                .requestMatchers(
+                                        "/api/ciclos/**",
+                                        "/api/colectas/**",
+                                        "/api/voluntarios/**",
+                                        "/api/precios-referencia/**",
+                                        "/api/indices/**")
+                                .hasAuthority("ACCESO_LEGADO")
+
+                                // Bloquear rutas no autorizadas expresamente.
+                                .anyRequest().denyAll())
+
+                        .oauth2ResourceServer(oauth2 -> oauth2
+                                .jwt(jwt -> jwt
+                                        .jwtAuthenticationConverter(
+                                                jwtAuthenticationConverter)));
 
                 return http.build();
         }

@@ -141,7 +141,7 @@ public class AporteService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Colecta no encontrada"));
 
         Set<String> yaTienen = colecta.getAportes().stream().map(Aporte::getPadreId).collect(Collectors.toSet());
-        List<Aporte> faltantes = participanteRepository.findByActivoTrue().stream()
+        List<Aporte> faltantes = participanteRepository.findByActivoTrueAndAccesoLegadoTrue().stream()
                 .map(Participante::getId)
                 .filter(id -> !id.equals(colecta.getPadreId()) && !yaTienen.contains(id))
                 .map(Aporte::nuevo)

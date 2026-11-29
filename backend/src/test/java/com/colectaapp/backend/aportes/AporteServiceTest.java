@@ -66,7 +66,7 @@ class AporteServiceTest {
         when(colectaRepository.save(any(Colecta.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
 
         List<Participante> activos = List.of(participante(ADMIN), participante(MARIA), participante(CARLOS));
-        when(participanteRepository.findByActivoTrue()).thenReturn(activos);
+        when(participanteRepository.findByActivoTrueAndAccesoLegadoTrue()).thenReturn(activos);
         for (Participante p : activos) {
             when(participanteRepository.findByEmail(p.getEmail())).thenReturn(Optional.of(p));
         }

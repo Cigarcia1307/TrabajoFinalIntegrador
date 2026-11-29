@@ -28,7 +28,7 @@ import org.springframework.context.annotation.Profile;
 import java.util.UUID;
 
 @Component
-@Profile("!verificar-mongo & !migrar-beneficiarios")
+@Profile("!verificar-mongo & !migrar-beneficiarios & !migrar-acceso-legado")
 public class DemoDataSeeder implements CommandLineRunner {
 
 
@@ -131,6 +131,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         participante.setCbuAlias(cbuAlias);
         participante.setRol(rol);
         participante.setActivo(true);
+        participante.setAccesoLegado(true);
         if (participante.getHijos() == null || participante.getHijos().isEmpty()) {
             hijo.setId(UUID.randomUUID().toString());
             participante.setHijos(new ArrayList<>(List.of(hijo)));

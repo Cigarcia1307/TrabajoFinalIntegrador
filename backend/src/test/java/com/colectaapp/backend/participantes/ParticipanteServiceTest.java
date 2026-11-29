@@ -403,6 +403,51 @@ class ParticipanteServiceTest {
         assertThat(carlos.getHijos()).containsExactly(hijo);
         assertThat(hijo.getId()).isEqualTo("hijo-1");
     }
+    @Test
+    void administradorLegadoNoPuedeConsultarCuentaIndependiente() {
+
+        maria.setAccesoLegado(false);
+
+        assertThatThrownBy(() ->
+                service.buscarParticipanteLegado(MARIA_ID))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(error -> assertThat(estado(error))
+                        .isEqualTo(404));
+    }
+
+    @Test
+    void administradorLegadoNoPuedeModificarCuentaIndependiente() {
+
+        maria.setAccesoLegado(false);
+
+        Participante datos = new Participante();
+        datos.setNombre("Nombre modificado");
+
+        assertThatThrownBy(() ->
+                service.actualizar(MARIA_ID, datos, ADMIN_EMAIL))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(error -> assertThat(estado(error))
+                        .isEqualTo(404));
+
+        verify(repository, never()).save(any(Participante.class));
+    }
+
+    @Test
+    void cuentaIndependientePuedeAgregarSuPropioHijo() {
+
+        carlos.setAccesoLegado(false);
+
+        Beneficiario hijo = new Beneficiario(
+                "Ana", LocalDate.of(2018, 4, 12));
+
+        Participante actualizado = service.agregarBeneficiario(
+                CARLOS_ID, hijo, CARLOS_EMAIL);
+
+        assertThat(actualizado.getHijos()).containsExactly(hijo);
+        assertThat(hijo.getId()).isNotBlank();
+
+        verify(repository).save(carlos);
+    }
 
     private static Beneficiario hijoConId(String id, String nombre) {
         Beneficiario hijo = new Beneficiario(nombre, LocalDate.of(2018, 4, 12));
@@ -423,6 +468,7 @@ class ParticipanteServiceTest {
         participante.setId(id);
         participante.setEmail(email);
         participante.setRol(rol);
+        participante.setAccesoLegado(true);
 
         return participante;
     }

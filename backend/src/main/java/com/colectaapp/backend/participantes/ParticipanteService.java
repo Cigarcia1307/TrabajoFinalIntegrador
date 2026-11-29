@@ -52,13 +52,21 @@ public class ParticipanteService {
     }
 
     public List<Participante> listarActivos() {
-        return repository.findByActivoTrue();
+        return repository.findByActivoTrueAndAccesoLegadoTrue();
     }
 
     public Participante buscarPorId(String id) {
         return repository.findById(id)
                 .orElseThrow(() ->
                         new RuntimeException("Participante no encontrado"));
+    }
+    public Participante buscarParticipanteLegado(String id) {
+
+        return repository.findById(id)
+                .filter(Participante::isAccesoLegado)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Participante no encontrado"));
     }
 
     public Participante actualizar(
@@ -67,7 +75,7 @@ public class ParticipanteService {
         Participante usuario =
                 exigirPropietarioOAdministrador(id, emailUsuario);
 
-        Participante participante = buscarPorId(id);
+        Participante participante = buscarParticipanteLegado(id);
 
         if (datos.getHijos() != null && !datos.getHijos().isEmpty()) {
             if (usuario.getRol() == Rol.ADMINISTRADOR) {
@@ -89,7 +97,7 @@ public class ParticipanteService {
     }
 
     public Participante darDeBaja(String id) {
-        Participante participante = buscarPorId(id);
+        Participante participante = buscarParticipanteLegado(id);
         participante.setActivo(false);
 
         return repository.save(participante);
@@ -123,7 +131,7 @@ public class ParticipanteService {
         exigirPropietarioOAdministrador(id, emailUsuario);
         exigirFecha(fechaSolicitada);
 
-        Participante participante = buscarPorId(id);
+        Participante participante = buscarParticipanteLegado(id);
 
         Beneficiario beneficiario =
                 obtenerBeneficiario(participante, indice);
@@ -142,7 +150,7 @@ public class ParticipanteService {
 
         exigirAdministrador(emailUsuario);
 
-        Participante participante = buscarPorId(id);
+        Participante participante = buscarParticipanteLegado(id);
 
         Beneficiario beneficiario =
                 obtenerBeneficiario(participante, indice);
@@ -170,7 +178,7 @@ public class ParticipanteService {
 
         exigirAdministrador(emailUsuario);
 
-        Participante participante = buscarPorId(id);
+        Participante participante = buscarParticipanteLegado(id);
 
         Beneficiario beneficiario =
                 obtenerBeneficiario(participante, indice);

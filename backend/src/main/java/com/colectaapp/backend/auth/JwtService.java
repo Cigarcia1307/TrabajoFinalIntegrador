@@ -20,16 +20,28 @@ public class JwtService {
     }
 
     public String generarToken(String email, Rol rol) {
+
+        return generarToken(email, rol, false);
+    }
+
+    public String generarToken(
+            String email,
+            Rol rol,
+            boolean accesoLegado) {
+
         Instant ahora = Instant.now();
 
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .subject(email)
                 .claim("rol", rol.name())
+                .claim("accesoLegado", accesoLegado)
                 .issuedAt(ahora)
                 .expiresAt(ahora.plus(24, ChronoUnit.HOURS))
                 .build();
 
-        JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
+        JwsHeader header = JwsHeader
+                .with(MacAlgorithm.HS256)
+                .build();
 
         return jwtEncoder.encode(
                 JwtEncoderParameters.from(header, claims)
