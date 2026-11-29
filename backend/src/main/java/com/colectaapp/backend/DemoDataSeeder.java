@@ -24,9 +24,13 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.springframework.context.annotation.Profile;
+import java.util.UUID;
 
 @Component
+@Profile("!verificar-mongo & !migrar-beneficiarios")
 public class DemoDataSeeder implements CommandLineRunner {
+
 
     private static final int CICLO = 2026;
 
@@ -127,7 +131,10 @@ public class DemoDataSeeder implements CommandLineRunner {
         participante.setCbuAlias(cbuAlias);
         participante.setRol(rol);
         participante.setActivo(true);
-        participante.setHijos(new ArrayList<>(List.of(hijo)));
+        if (participante.getHijos() == null || participante.getHijos().isEmpty()) {
+            hijo.setId(UUID.randomUUID().toString());
+            participante.setHijos(new ArrayList<>(List.of(hijo)));
+        }
 
         String password = rol == Rol.ADMINISTRADOR ? "Admin123!" : "Participante123!";
         participante.setPassword(passwordEncoder.encode(password));

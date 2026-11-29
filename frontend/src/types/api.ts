@@ -26,12 +26,11 @@ export interface UsuarioActual {
 
 /** Hijo/a embebido en el participante (Beneficiario.java). */
 export interface Beneficiario {
-  // Pendiente en el backend: hoy Beneficiario no tiene id. Ver lib/beneficiario.ts
+  id?: string
   nombre: string
   fechaNacimiento: string
   fechaNacimientoSolicitada?: string | null
 }
-
 /** Participante.java — colección `padres` */
 export interface Participante {
   id: string
