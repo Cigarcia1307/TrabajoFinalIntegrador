@@ -1,13 +1,23 @@
 package com.colectaapp.backend.grupos;
 
+import com.colectaapp.backend.indices.dto.IndicesDtos.NuevaVotacionRequest;
+import com.colectaapp.backend.indices.dto.IndicesDtos.OpcionRequest;
 import com.colectaapp.backend.participantes.Participante;
 import com.colectaapp.backend.participantes.ParticipanteRepository;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -15,33 +25,42 @@ import java.util.List;
 public class GrupoController {
 
     private final GrupoService grupoService;
+    private final CreacionGrupoService creacionGrupoService;
     private final ParticipanteRepository participanteRepository;
 
     public GrupoController(
             GrupoService grupoService,
+            CreacionGrupoService creacionGrupoService,
             ParticipanteRepository participanteRepository) {
 
         this.grupoService = grupoService;
+        this.creacionGrupoService = creacionGrupoService;
         this.participanteRepository = participanteRepository;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Grupo crearGrupo(
-            @RequestBody CrearGrupoRequest request,
+    public CreacionGrupoService.CreacionGrupoResponse crearGrupo(
+            @Valid @RequestBody CrearGrupoRequest request,
             @AuthenticationPrincipal Jwt jwt) {
 
         Participante participante = obtenerParticipante(jwt);
 
-        if (request.nombre() == null || request.nombre().isBlank()) {
+        try {
+
+            return creacionGrupoService.crearGrupoCompleto(
+                    request.nombre(),
+                    participante.getId(),
+                    request.fechaInicio(),
+                    request.hijosIds(),
+                    new NuevaVotacionRequest(request.opciones()));
+
+        } catch (IllegalArgumentException e) {
+
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "El nombre del grupo es obligatorio.");
+                    e.getMessage());
         }
-
-        return grupoService.crearGrupo(
-                request.nombre(),
-                participante.getId());
     }
 
     @GetMapping("/mis-grupos")
@@ -57,12 +76,13 @@ public class GrupoController {
     @PutMapping("/{grupoId}/mis-hijos")
     public AsociarHijosResponse asociarHijos(
             @PathVariable String grupoId,
-            @RequestBody AsociarHijosRequest request,
+            @Valid @RequestBody AsociarHijosRequest request,
             @AuthenticationPrincipal Jwt jwt) {
 
         Participante participante = obtenerParticipante(jwt);
 
         try {
+
             MembresiaGrupo membresia =
                     grupoService.asociarHijosAlGrupo(
                             grupoId,
@@ -74,6 +94,7 @@ public class GrupoController {
                     membresia.getHijosIds());
 
         } catch (IllegalArgumentException e) {
+
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     e.getMessage());
@@ -83,6 +104,7 @@ public class GrupoController {
     private Participante obtenerParticipante(Jwt jwt) {
 
         if (jwt == null) {
+
             throw new ResponseStatusException(
                     HttpStatus.UNAUTHORIZED,
                     "Debe iniciar sesión.");
@@ -95,10 +117,25 @@ public class GrupoController {
                         "El usuario no existe o está inactivo."));
     }
 
-    public record CrearGrupoRequest(String nombre) {
+    public record CrearGrupoRequest(
+
+            @NotBlank
+            String nombre,
+
+            @NotNull
+            LocalDate fechaInicio,
+
+            @NotEmpty
+            List<@NotBlank String> hijosIds,
+
+            @NotNull
+            @Size(min = 3, max = 3)
+            List<@NotNull @Valid OpcionRequest> opciones) {
     }
 
-    public record AsociarHijosRequest(List<String> hijosIds) {
+    public record AsociarHijosRequest(
+            @NotEmpty
+            List<@NotBlank String> hijosIds) {
     }
 
     public record AsociarHijosResponse(
