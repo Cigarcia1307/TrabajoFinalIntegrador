@@ -137,7 +137,7 @@ public class AporteService {
      * Si después se suma un participante nuevo, también se le agrega su aporte.
      */
     private Colecta colectaConAportes(String colectaId) {
-        Colecta colecta = colectaRepository.findById(colectaId)
+        Colecta colecta = colectaRepository.findLegadaById(colectaId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Colecta no encontrada"));
 
         Set<String> yaTienen = colecta.getAportes().stream().map(Aporte::getPadreId).collect(Collectors.toSet());

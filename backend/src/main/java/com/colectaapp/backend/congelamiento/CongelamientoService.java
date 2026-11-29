@@ -59,7 +59,7 @@ public class CongelamientoService {
 
         Colecta congelar(String colectaId, LocalDate fechaReal) {
 
-                Colecta colecta = colectaRepository.findById(colectaId)
+                Colecta colecta = colectaRepository.findLegadaById(colectaId)
                                 .orElseThrow(() -> new ResponseStatusException(
                                                 HttpStatus.NOT_FOUND,
                                                 "No se encontró la colecta"));
@@ -233,12 +233,12 @@ public class CongelamientoService {
         }
 
         private CicloLectivo cicloActivo() {
-                CicloLectivo ciclo = cicloLectivoRepository.findAll()
-                                .stream()
-                                .filter(CicloLectivo::isActivo)
-                                .max(java.util.Comparator.comparingInt(
-                                                CicloLectivo::getAnio))
-                                .orElse(null);
+                CicloLectivo ciclo = cicloLectivoRepository.findAllLegados()
+                        .stream()
+                        .filter(CicloLectivo::isActivo)
+                        .max(java.util.Comparator.comparingInt(
+                                CicloLectivo::getAnio))
+                        .orElse(null);
 
                 return ciclo;
         }

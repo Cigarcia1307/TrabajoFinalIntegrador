@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.colectaapp.backend.participantes.ParticipanteRepository;
+import jakarta.servlet.DispatcherType;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -102,6 +103,9 @@ public class SecurityConfig {
                                         SessionCreationPolicy.STATELESS))
 
                         .authorizeHttpRequests(auth -> auth
+
+                                // Permitir el procesamiento interno de errores.
+                                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 
                                 // Endpoints públicos.
                                 .requestMatchers(

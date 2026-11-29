@@ -332,7 +332,7 @@ public class ParticipanteService {
             Beneficiario beneficiario,
             LocalDate nuevaFecha) {
 
-        CicloLectivo cicloActivo = cicloRepository.findAll().stream()
+        CicloLectivo cicloActivo = cicloRepository.findAllLegados().stream()
                 .filter(CicloLectivo::isActivo)
                 .max(java.util.Comparator.comparingInt(
                         CicloLectivo::getAnio))

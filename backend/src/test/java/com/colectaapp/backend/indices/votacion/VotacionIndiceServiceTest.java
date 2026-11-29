@@ -52,7 +52,7 @@ class VotacionIndiceServiceTest {
         service = new VotacionIndiceService(repository, participanteRepository, cicloRepository);
         guardada = null;
 
-        when(cicloRepository.findAll()).thenReturn(List.of(new CicloLectivo("ciclo", CICLO, true)));
+        when(cicloRepository.findAllLegados()).thenReturn(List.of(new CicloLectivo("ciclo", CICLO, true)));
         when(repository.findByCicloLectivo(anyInt())).thenAnswer(i -> Optional.ofNullable(guardada));
         when(repository.save(any(VotacionIndice.class))).thenAnswer(i -> {
             guardada = i.getArgument(0);

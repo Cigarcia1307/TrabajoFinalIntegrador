@@ -203,7 +203,7 @@ class ParticipanteServiceTest {
         colecta.setIndiceReferencia("nafta_ypf");
         colecta.setCantidadUnidades(5.0);
 
-        when(cicloRepository.findAll())
+        when(cicloRepository.findAllLegados())
                 .thenReturn(List.of(new CicloLectivo("ciclo", 2018, true)));
 
         when(colectaRepository.findByCicloLectivo(2018))
@@ -246,7 +246,7 @@ class ParticipanteServiceTest {
         colecta.setAportes(new ArrayList<>(List.of(
                 new Aporte(MARIA_ID, true, 1500, "2018-04-10", true))));
 
-        when(cicloRepository.findAll())
+        when(cicloRepository.findAllLegados())
                 .thenReturn(List.of(new CicloLectivo("ciclo", 2018, true)));
 
         when(colectaRepository.findByCicloLectivo(2018))
@@ -297,7 +297,7 @@ class ParticipanteServiceTest {
         carlos.getHijos().add(hijo);
         Beneficiario enviado = hijoConId("hijo-1", "Ana");
         enviado.setFechaNacimiento(LocalDate.of(2018, 5, 2));
-        when(cicloRepository.findAll()).thenReturn(List.of());
+        when(cicloRepository.findAllLegados()).thenReturn(List.of());
         service.actualizar(CARLOS_ID, datosConHijos(enviado), ADMIN_EMAIL);
         assertThat(carlos.getHijos().get(0)).isSameAs(hijo);
         assertThat(hijo.getId()).isEqualTo("hijo-1");
@@ -324,7 +324,7 @@ class ParticipanteServiceTest {
         carlos.getHijos().addAll(List.of(primero, segundo));
         Beneficiario enviado = hijoConId("hijo-2", "Juan");
         enviado.setFechaNacimiento(LocalDate.of(2018, 5, 2));
-        when(cicloRepository.findAll()).thenReturn(List.of());
+        when(cicloRepository.findAllLegados()).thenReturn(List.of());
         service.actualizar(CARLOS_ID, datosConHijos(enviado, hijoConId("hijo-1", "Ana")), ADMIN_EMAIL);
         assertThat(primero.getFechaNacimiento()).isEqualTo(LocalDate.of(2018, 4, 12));
         assertThat(segundo.getFechaNacimiento()).isEqualTo(LocalDate.of(2018, 5, 2));
