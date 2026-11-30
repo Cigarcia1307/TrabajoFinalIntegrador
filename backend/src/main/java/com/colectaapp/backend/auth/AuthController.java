@@ -155,7 +155,8 @@ public class AuthController {
 
                 Participante participante = participanteRepository
                         .findByEmail(email)
-                        .orElseThrow(() -> new IllegalArgumentException(
+                        .orElseThrow(() -> new ResponseStatusException(
+                                HttpStatus.UNAUTHORIZED,
                                 "Email o contraseña incorrectos."));
 
                 if (!participante.isActivo()
@@ -164,7 +165,8 @@ public class AuthController {
                         request.password(),
                         participante.getPassword())) {
 
-                        throw new IllegalArgumentException(
+                        throw new ResponseStatusException(
+                                HttpStatus.UNAUTHORIZED,
                                 "Email o contraseña incorrectos.");
                 }
 

@@ -1,4 +1,3 @@
-
 import type { UsuarioActual, Rol } from '../types/api'
 import { USAR_MOCKS } from './config'
 import { noEncontrado } from './errores'
@@ -14,8 +13,8 @@ interface AuthResponse {
   nombre: string
   apellido?: string
   rol: Rol
-  /** Id del participante. Necesario para aportes y recaudador. */
   id?: string
+  participanteId?: string
 }
 
 interface LoginRequest {
@@ -24,7 +23,7 @@ interface LoginRequest {
 }
 
 interface RegistroRequest {
-  tokenInvitacion: string
+  tokenInvitacion?: string
   nombre: string
   apellido: string
   email: string
@@ -105,8 +104,14 @@ export async function obtenerUsuarioActual(): Promise<UsuarioActual> {
   if (!USAR_MOCKS) {
     const respuesta = await api.get<AuthResponse>('/api/auth/me')
 
+    const id = respuesta.participanteId ?? respuesta.id
+
+    if (!id) {
+      throw new Error('El servidor no devolvió el identificador del participante.')
+    }
+
     return {
-      id: respuesta.id ?? respuesta.email,
+      id,
       nombre: respuesta.nombre,
       apellido: respuesta.apellido ?? '',
       email: respuesta.email,
