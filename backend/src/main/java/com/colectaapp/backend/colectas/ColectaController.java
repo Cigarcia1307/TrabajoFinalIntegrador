@@ -20,7 +20,7 @@ public class ColectaController {
     public List<Colecta> listar(
             @RequestParam(required = false) Integer ciclo) {
 
-        List<Colecta> colectas = colectaRepository.findAll();
+        List<Colecta> colectas = colectaRepository.findAllLegadas();
 
         return colectas.stream()
                 .filter(colecta -> colecta.isActivo())
@@ -34,7 +34,7 @@ public class ColectaController {
 
     @GetMapping("/{id}")
     public Colecta obtenerPorId(@PathVariable String id) {
-        return colectaRepository.findById(id)
+        return colectaRepository.findLegadaById(id)
                 .orElseThrow(() ->
                         new ResponseStatusException(
                                 HttpStatus.NOT_FOUND,
@@ -46,7 +46,7 @@ public class ColectaController {
     @GetMapping("/{id}/recaudador")
     public String obtenerRecaudador(@PathVariable String id) {
 
-        Colecta colecta = colectaRepository.findById(id)
+        Colecta colecta = colectaRepository.findLegadaById(id)
                 .orElseThrow(() ->
                         new ResponseStatusException(
                                 HttpStatus.NOT_FOUND,

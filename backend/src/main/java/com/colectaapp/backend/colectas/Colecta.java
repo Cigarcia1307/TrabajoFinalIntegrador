@@ -1,4 +1,3 @@
-
 package com.colectaapp.backend.colectas;
 
 import com.colectaapp.backend.aportes.Aporte;
@@ -9,6 +8,7 @@ import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -18,10 +18,27 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Document(collection = "colecta_cumpleanos")
+@CompoundIndex(
+        name = "grupo_ciclo_beneficiario_unique",
+        def = "{'grupo_id': 1, 'ciclo_lectivo_id': 1, 'beneficiario_id': 1}",
+        unique = true,
+        partialFilter = "{'grupo_id': {'$type': 'string'}, "
+                + "'ciclo_lectivo_id': {'$type': 'string'}, "
+                + "'beneficiario_id': {'$type': 'string'}}"
+)
 public class Colecta {
 
     @Id
     private String id;
+
+    @Field("grupo_id")
+    private String grupoId;
+
+    @Field("ciclo_lectivo_id")
+    private String cicloLectivoId;
+
+    @Field("beneficiario_id")
+    private String beneficiarioId;
 
     @Field("ciclo_lectivo")
     private int cicloLectivo;

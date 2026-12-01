@@ -55,4 +55,5 @@ public class AporteController {
     public List<Aporte> deudaPendiente(@PathVariable String colectaId, @AuthenticationPrincipal Jwt jwt) {
         return aporteService.obtenerDeudaPendiente(colectaId, jwt.getSubject());
     }
+
 }

@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 public record RegistroRequest(
-        @NotBlank(message = "El token de invitación es obligatorio")
+
         String tokenInvitacion,
 
         @NotBlank(message = "El nombre es obligatorio")

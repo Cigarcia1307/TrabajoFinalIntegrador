@@ -26,12 +26,11 @@ export interface UsuarioActual {
 
 /** Hijo/a embebido en el participante (Beneficiario.java). */
 export interface Beneficiario {
-  // Pendiente en el backend: hoy Beneficiario no tiene id. Ver lib/beneficiario.ts
+  id?: string
   nombre: string
   fechaNacimiento: string
   fechaNacimientoSolicitada?: string | null
 }
-
 /** Participante.java — colección `padres` */
 export interface Participante {
   id: string
@@ -51,6 +50,7 @@ export type EstadoColecta = 'en_recaudacion' | 'cerrada'
 /** CicloLectivo.java */
 export interface CicloLectivo {
   id: string
+  grupoId?: string | null
   anio: number
   activo: boolean
 }
@@ -58,6 +58,8 @@ export interface CicloLectivo {
 /** Colecta.java — colección `colecta_cumpleanos` (sin el array de aportes). */
 export interface Colecta {
   id: string
+  grupoId?: string
+  cicloLectivoId?: string
   cicloLectivo: number
   fechaCumpleanos: string
   /** 0 mientras no se congeló el monto (Módulo 5). */

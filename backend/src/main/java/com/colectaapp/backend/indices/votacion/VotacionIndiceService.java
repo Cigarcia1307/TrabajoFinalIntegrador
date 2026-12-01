@@ -193,7 +193,7 @@ public class VotacionIndiceService {
                 .map(VotacionIndice.Voto::getIndice)
                 .findFirst()
                 .orElse(null);
-        int participantes = participanteRepository.findByActivoTrue().size();
+        int participantes = participanteRepository.findByActivoTrueAndAccesoLegadoTrue().size();
 
         return new VotacionAbiertaResponse(v.getId(), v.getCicloLectivo(), v.getFechaApertura(), creador,
                 resultados(v), miVoto, v.getVotos().size(), participantes);

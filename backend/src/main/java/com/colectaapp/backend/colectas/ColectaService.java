@@ -42,7 +42,7 @@ public class ColectaService {
             );
         }
 
-        var participantes = participanteRepository.findByActivoTrue();
+        var participantes = participanteRepository.findByActivoTrueAndAccesoLegadoTrue();
 
         var datosColectas = new ArrayList<DatosColecta>();
 

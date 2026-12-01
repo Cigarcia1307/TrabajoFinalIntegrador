@@ -115,7 +115,7 @@ export function textoAvisoParticipante(colecta: Colecta, aporte: Aporte, hoy: st
 
 interface DatosMensaje {
   colecta: Colecta
-  recaudador: Participante
+  recaudador: Pick<Participante, 'nombre' | 'apellido' | 'cbuAlias'>
   indice: Indice | null
 }
 
@@ -141,7 +141,11 @@ export function mensajeParaGrupo(datos: DatosMensaje): string {
 }
 
 /** Recordatorio individual, para mandar por privado a quien todavía no pagó o no respondió. */
-export function mensajeIndividual(datos: DatosMensaje, participante: Participante, aporte: Aporte): string {
+export function mensajeIndividual(
+  datos: DatosMensaje,
+  participante: Pick<Participante, 'nombre' | 'apellido'>,
+  aporte: Aporte,
+): string {
   const { colecta, recaudador } = datos
   const monto = formatearARS(colecta.montoIndividualPesos)
   const cumple = `el cumple de ${colecta.beneficiarioNombre} (${formatearFechaCorta(colecta.fechaCumpleanos)})`

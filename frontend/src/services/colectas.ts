@@ -6,6 +6,13 @@ import { api } from './http'
 import { ciclos, colectas, type ColectaConAportes } from './mocks/datos'
 import { responder } from './mocks/simular'
 
+export interface RecaudadorColecta {
+  id: string
+  nombre: string
+  apellido: string
+  cbuAlias: string
+}
+
 /** La API de colectas no expone los aportes: esos se piden aparte (Módulo 6). */
 function sinAportes(colecta: ColectaConAportes): Colecta {
   const copia: Partial<ColectaConAportes> = { ...colecta }
@@ -44,4 +51,41 @@ export async function obtenerRecaudadorId(colectaId: string): Promise<string> {
   const c = colectas.find((x) => x.id === colectaId)
   if (!c) throw noEncontrado('Colecta')
   return responder(c.recaudadorId)
+}
+
+export async function listarColectasDeGrupo(
+  grupoId: string,
+  cicloLectivoId: string,
+): Promise<Colecta[]> {
+  return api.get<Colecta[]>(
+    `/api/grupos/${grupoId}/ciclos/${cicloLectivoId}/colectas`,
+  )
+}
+
+export async function listarHistorialColectasDeGrupo(
+  grupoId: string,
+): Promise<Colecta[]> {
+  return api.get<Colecta[]>(
+    `/api/grupos/${grupoId}/colectas/historial`,
+  )
+}
+
+export async function obtenerColectaDeGrupo(
+  grupoId: string,
+  cicloLectivoId: string,
+  colectaId: string,
+): Promise<Colecta> {
+  return api.get<Colecta>(
+    `/api/grupos/${grupoId}/ciclos/${cicloLectivoId}/colectas/${colectaId}`,
+  )
+}
+
+export async function obtenerRecaudadorDeColectaGrupo(
+  grupoId: string,
+  cicloLectivoId: string,
+  colectaId: string,
+): Promise<RecaudadorColecta> {
+  return api.get<RecaudadorColecta>(
+    `/api/grupos/${grupoId}/ciclos/${cicloLectivoId}/colectas/${colectaId}/recaudador`,
+  )
 }
