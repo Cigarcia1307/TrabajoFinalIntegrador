@@ -158,7 +158,7 @@ erDiagram
 
 ## 📦 Módulos del Backend (2.ª Entrega)
 
-En base al esquema definido y a las reglas de negocio de este README, el backend se organiza en seis módulos funcionales para el MVP. Cada uno se detalla con su objetivo, clases principales y endpoints REST — a modo de contrato de API, para poder arrancar el frontend con datos mock que respeten la misma forma que las respuestas reales.
+En base al esquema definido y a las reglas de negocio de este README, el backend se organiza en módulos funcionales para el MVP. Cada uno se detalla con su objetivo, clases principales y endpoints REST — a modo de contrato de API, para poder arrancar el frontend con datos mock que respeten la misma forma que las respuestas reales.
 
 ### Módulo 1 · Autenticación y Roles
 Gestiona el acceso y diferencia permisos. Roles de sistema: `ADMINISTRADOR` y `PARTICIPANTE` ("Recaudador" no es un rol de acceso, es una condición rotativa determinada por `recaudador_id`). Alta por invitación (link/QR) con registro propio del padre.
@@ -289,12 +289,13 @@ GET    /api/colectas/{id}/resumen               # solo recaudador: recaudado vs.
 
 ## 🚀 Cómo correr el proyecto en local
 
-**Backend** (Java 21 + Gradle). Necesita dos variables de entorno, que **nunca** se escriben en archivos del repo:
+**Backend** (Java 21 + Gradle). Necesita estas variables de entorno, que **nunca** se escriben en archivos del repo:
 
 | Variable | Qué es | De dónde sale |
 |---|---|---|
 | `MONGODB_URI` | Cadena de conexión a Atlas (`mongodb+srv://usuario:contraseña@cluster...`) | Atlas → Connect → Drivers. Pedir un usuario de base de datos y que habiliten tu IP en *Network Access*. |
 | `JWT_SECRET` | Clave para firmar los tokens de sesión (mínimo 32 caracteres) | La elige cada uno para su entorno local. |
+| `SPRING_MONGODB_DATABASE` | Base Mongo destino | Usá una base separada para desarrollo/pruebas; no ejecutes migraciones de prueba sobre producción. |
 | `NAFTA_CSV_URL` | *Opcional.* CSV de precios en surtidor (Módulo 4) | Datos Energía → "Precios en surtidor" → recurso de precios vigentes. Sin ella, la nafta usa el precio cargado a mano. |
 
 En CMD (Windows), desde la carpeta `backend`:
@@ -302,10 +303,33 @@ En CMD (Windows), desde la carpeta `backend`:
 ```
 set MONGODB_URI=mongodb+srv://...
 set JWT_SECRET=una-clave-local-de-al-menos-32-caracteres
+set SPRING_MONGODB_DATABASE=gestion_cumpleanos_multigrupos_test
 gradlew bootRun
 ```
 
 En Git Bash: `export MONGODB_URI=...`, `export JWT_SECRET=...` y `./gradlew bootRun`. Para solo verificar que compila (sin base de datos): `gradlew compileJava`.
+
+El backend no carga colectas de demostración al arrancar. Las colectas de grupos nuevos se generan cuando la votación del ciclo queda cerrada. Los archivos JSON de `database/` son exportaciones de ejemplo: no se importan automáticamente ni están vinculados a los grupos nuevos.
+
+### Vincular colectas históricas a grupos existentes
+
+Las colectas legadas solo aparecen en el historial multigrupo después de asociarlas con un grupo, un ciclo y el UUID del hijo beneficiario. La migración conserva el documento y sus aportes; solo completa esos tres vínculos. Primero se ejecuta en modo de simulación, que no escribe datos. El perfil rechaza cualquier base cuyo nombre no sea `gestion_cumpleanos_multigrupos_test`.
+
+Desde PowerShell, en la carpeta `backend`, configurar `MONGODB_URI`, `JWT_SECRET` y la base aislada de pruebas, y ejecutar:
+
+```
+$env:SPRING_MONGODB_DATABASE = "gestion_cumpleanos_multigrupos_test"
+.\gradlew.bat bootRun --args="--spring.main.web-application-type=none --spring.profiles.active=migrar-historico-multigrupos"
+```
+
+La simulación vincula automáticamente solo cuando hay un único grupo, ciclo y beneficiario compatibles. Informa los registros ambiguos por identificador, sin imprimir nombres ni datos de pago. Para resolverlos, se puede preparar un CSV local:
+
+```csv
+colectaId,grupoId,cicloLectivoId,beneficiarioId
+ID_DE_COLECTA,ID_DEL_GRUPO,ID_DEL_CICLO,UUID_DEL_HIJO
+```
+
+El mapeo se valida contra las membresías, fechas del ciclo y el hijo del padre beneficiario. Se puede indicar `--mapping=ruta-al-archivo.csv`; tras revisar la simulación, agregar `--execute` para aplicar los vínculos. Los registros sin un mapeo inequívoco se omiten, no se asignan por suposición.
 
 **Pruebas automáticas** (JUnit 5 + Mockito + AssertJ), desde la carpeta `backend`:
 
@@ -392,21 +416,27 @@ colectaapp/
 
 ## 🧪 Datos de prueba
 
-Al iniciar el backend se cargan automáticamente, de forma idempotente, un ciclo 2026,
-seis participantes con sus niños, una votación cerrada de índice y colectas de ejemplo
-con pagos, pendientes y montos sin congelar.
+El arranque normal no crea usuarios ni colectas ficticias. `DemoDataSeeder` solo se ejecuta con el perfil explícito `cargar-datos-demo`, exige la contraseña temporal `DEMO_PASSWORD` y aborta si la base no es `gestion_cumpleanos_multigrupos_test`. El seeder crea dos grupos, seis cuentas, un ciclo con votación cerrada y colectas históricas/en curso con distintos estados de pago, además de otro grupo con votación abierta. Al volver a ejecutarlo, restablece los registros reservados para la demo; no lo uses sobre una base personal o de producción.
 
-| Usuario | Contraseña | Rol |
-|---|---|---|
-| `juan.perez@gmail.com` | `Admin123!` | Administrador |
-| `maria.gomez@gmail.com` | `Participante123!` | Participante |
-| `carlos.fernandez@gmail.com` | `Participante123!` | Participante |
-| `laura.paz@gmail.com` | `Participante123!` | Participante |
-| `diego.rios@gmail.com` | `Participante123!` | Participante |
-| `ana.suarez@gmail.com` | `Participante123!` | Participante |
+Para cargar y mostrar esos datos localmente:
 
-Los datos demo pueden modificarse desde la aplicación. Al reiniciar el backend vuelven
-a su estado inicial.
+```powershell
+Set-Location backend
+$env:SPRING_MONGODB_DATABASE = "gestion_cumpleanos_multigrupos_test"
+$env:SPRING_PROFILES_ACTIVE = "cargar-datos-demo"
+$env:DEMO_PASSWORD = Read-Host "Definí una clave temporal para la demo"
+# Configurá también MONGODB_URI y JWT_SECRET en tu entorno local.
+.\gradlew.bat bootRun --args='--spring.mongodb.database=gestion_cumpleanos_multigrupos_test --spring.profiles.active=cargar-datos-demo'
+```
+
+Iniciá sesión con cualquiera de estas cuentas; todas usan la contraseña temporal que hayas puesto en `DEMO_PASSWORD`:
+
+| Cuenta | Uso |
+|---|---|
+| `demo.lucia@example.org` | Administradora del grupo Mañana; ve solicitudes y recauda en la primera colecta. |
+| `demo.maria@example.org` | Participa en ambos grupos y administra el grupo Tarde. |
+| `demo.carlos@example.org` | Recaudador de una colecta en curso; puede ver el detalle de los aportes de esa colecta. |
+| `demo.laura@example.org`, `demo.diego@example.org`, `demo.ana@example.org` | Cuentas participantes para probar aportes y pagos. |
 
 ---
 

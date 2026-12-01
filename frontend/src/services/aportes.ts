@@ -36,6 +36,49 @@ export async function obtenerAportes(colectaId: string): Promise<Aporte[]> {
   return responder(visibles)
 }
 
+export async function obtenerAportesDeGrupo(
+  grupoId: string,
+  cicloLectivoId: string,
+  colectaId: string,
+): Promise<Aporte[]> {
+  return api.get(
+    `/api/grupos/${grupoId}/ciclos/${cicloLectivoId}/colectas/${colectaId}/aportes`,
+  )
+}
+
+export async function actualizarAporteDeGrupo(
+  grupoId: string,
+  cicloLectivoId: string,
+  colectaId: string,
+  padreId: string,
+  cambio: CambioAporte,
+): Promise<Aporte> {
+  return api.patch(
+    `/api/grupos/${grupoId}/ciclos/${cicloLectivoId}/colectas/${colectaId}/aportes/${padreId}`,
+    cambio,
+  )
+}
+
+export async function obtenerResumenDeGrupo(
+  grupoId: string,
+  cicloLectivoId: string,
+  colectaId: string,
+): Promise<ResumenColecta> {
+  return api.get(
+    `/api/grupos/${grupoId}/ciclos/${cicloLectivoId}/colectas/${colectaId}/resumen`,
+  )
+}
+
+export async function obtenerDeudaPendienteDeGrupo(
+  grupoId: string,
+  cicloLectivoId: string,
+  colectaId: string,
+): Promise<Aporte[]> {
+  return api.get(
+    `/api/grupos/${grupoId}/ciclos/${cicloLectivoId}/colectas/${colectaId}/deuda-pendiente`,
+  )
+}
+
 /** Atajo: el aporte del usuario logueado, o null si no aporta a esta colecta. */
 export async function obtenerMiAporte(colectaId: string, usuarioId: string): Promise<Aporte | null> {
   const aportes = await obtenerAportes(colectaId)

@@ -169,6 +169,7 @@ export function VotacionGrupoPage() {
   const [error, setError] = useState('')
   const [mensaje, setMensaje] = useState('')
   const [intento, setIntento] = useState(0)
+  const [ahora, setAhora] = useState<number | null>(null)
 
   useEffect(() => {
 
@@ -206,6 +207,7 @@ export function VotacionGrupoPage() {
           setGrupo(grupoActual)
           setVotacion(datosVotacion)
           setSeleccion(datosVotacion.miVoto)
+          setAhora(Date.now())
 
         }
 
@@ -245,13 +247,13 @@ export function VotacionGrupoPage() {
   const pendienteDesempate =
     votacion?.estado === 'pendiente_desempate'
 
-  const diasRestantes = votacion
+  const diasRestantes = votacion && ahora !== null
     ? Math.max(
         0,
         Math.ceil(
           (
             new Date(votacion.fechaVencimiento).getTime() -
-            Date.now()
+            ahora
           ) / 86400000,
         ),
       )
@@ -388,6 +390,29 @@ export function VotacionGrupoPage() {
           Volver a mis grupos
 
         </Link>
+
+        {grupoId && (
+          <nav aria-label="Actividad del grupo" className="flex flex-wrap gap-x-6 gap-y-2">
+            <Link
+              to={`/grupos/${grupoId}/colectas`}
+              className="font-bold text-tinta hover:underline"
+            >
+              Cumpleaños y colectas
+            </Link>
+            <Link
+              to={`/grupos/${grupoId}/aportes`}
+              className="font-bold text-tinta hover:underline"
+            >
+              Aportes y pagos
+            </Link>
+            <Link
+              to={`/grupos/${grupoId}/administracion`}
+              className="font-bold text-tinta hover:underline"
+            >
+              Familia y administración
+            </Link>
+          </nav>
+        )}
 
         {/* Presentación */}
 

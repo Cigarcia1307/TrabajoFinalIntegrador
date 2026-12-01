@@ -1,6 +1,8 @@
 package com.colectaapp.backend.grupos;
 
 import com.colectaapp.backend.participantes.ParticipanteRepository;
+import com.colectaapp.backend.participantes.Participante;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -31,13 +33,23 @@ class GrupoServiceIntegrationTest {
     @MockitoSpyBean
     private MembresiaGrupoRepository membresiaRepository;
 
+    private String participanteId;
+
+    @AfterEach
+    void eliminarParticipanteDePrueba() {
+        if (participanteId != null) {
+            participanteRepository.deleteById(participanteId);
+        }
+    }
+
     @Test
     void debeRevertirGrupoSiFallaMembresia() {
 
-        String participanteId = participanteRepository
-                .findByEmail("maria.gomez@gmail.com")
-                .orElseThrow()
-                .getId();
+        Participante participante = new Participante();
+        participante.setNombre("Participante");
+        participante.setApellido("De prueba");
+        participante.setEmail("rollback-" + UUID.randomUUID() + "@example.org");
+        participanteId = participanteRepository.save(participante).getId();
 
         String nombreGrupo = "Rollback-Test-" + UUID.randomUUID();
 

@@ -50,6 +50,7 @@ export type EstadoColecta = 'en_recaudacion' | 'cerrada'
 /** CicloLectivo.java */
 export interface CicloLectivo {
   id: string
+  grupoId?: string | null
   anio: number
   activo: boolean
 }
@@ -57,6 +58,8 @@ export interface CicloLectivo {
 /** Colecta.java — colección `colecta_cumpleanos` (sin el array de aportes). */
 export interface Colecta {
   id: string
+  grupoId?: string
+  cicloLectivoId?: string
   cicloLectivo: number
   fechaCumpleanos: string
   /** 0 mientras no se congeló el monto (Módulo 5). */

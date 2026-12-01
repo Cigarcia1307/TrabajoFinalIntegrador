@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { AvatarCumpleanero, Boton, Card, PillEstado, type Estado } from '../../../components/ui'
 import { formatearARS, formatearFechaCorta, formatearFechaLarga } from '../../../lib/formato'
 import type { Aporte } from '../../../types/api'
-import { useRecaudacion, type FilaAporte } from '../hooks/useRecaudacion'
+import { useRecaudacion, type FilaAporte, type ContextoRecaudacionGrupo } from '../hooks/useRecaudacion'
 import {
   fechaLimitePagoISO,
   mensajeIndividual,
@@ -25,8 +25,14 @@ function estadoDe(a: Aporte): { estado: Estado; etiqueta: string } {
  *
  * Uso: <PanelRecaudador colectaId={colecta.id} />
  */
-export function PanelRecaudador({ colectaId }: { colectaId: string }) {
-  const { estado, guardandoId, errorAccion, marcarPago } = useRecaudacion(colectaId)
+export function PanelRecaudador({
+  colectaId,
+  contexto,
+}: {
+  colectaId: string
+  contexto?: ContextoRecaudacionGrupo
+}) {
+  const { estado, guardandoId, errorAccion, marcarPago } = useRecaudacion(colectaId, contexto)
 
   if (estado.tipo === 'cargando') {
     return <Card className="h-64 animate-pulse" aria-busy="true" />
@@ -41,7 +47,7 @@ export function PanelRecaudador({ colectaId }: { colectaId: string }) {
   }
 
   const { colecta, resumen, filas, congelado, recaudador, indice } = estado.datos
-  const abierta = colecta.estadoColecta === 'en_recaudacion'
+  const abierta = colecta.activo && colecta.estadoColecta === 'en_recaudacion'
   // Recordatorios: solo con el monto congelado, la colecta abierta y alguien que falte.
   const datosMensaje = recaudador ? { colecta, recaudador, indice } : null
   const hayFaltantes = filas.some(({ aporte }) => esFaltante(aporte))
@@ -57,6 +63,7 @@ export function PanelRecaudador({ colectaId }: { colectaId: string }) {
           <p className="text-caption text-texto-suave">
             Recaudás vos · {formatearFechaLarga(colecta.fechaCumpleanos)}
             {congelado && ` · ${formatearARS(colecta.montoIndividualPesos)} por persona`}
+            {!colecta.activo && ' · Registro histórico'}
           </p>
           <h2 className="text-h3 font-extrabold">Cumple de {colecta.beneficiarioNombre}</h2>
         </div>

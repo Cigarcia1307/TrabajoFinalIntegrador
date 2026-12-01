@@ -1,46 +1,26 @@
-COLECTAAPP - USUARIOS DE PRUEBA
-================================
+COLECTAAPP - CUENTAS DE DEMOSTRACION
+====================================
 
-Estos usuarios se crean al iniciar el backend. Son solamente datos de demostracion.
+Estas cuentas se cargan unicamente al iniciar el backend con el perfil
+"cargar-datos-demo", en la base aislada "gestion_cumpleanos_multigrupos_test".
+El arranque normal no las crea.
 
-1. Juan Perez
-   Email: juan.perez@gmail.com
-   Contraseña: Admin123!
-   Rol: ADMINISTRADOR
-   Beneficiario: Tomas
-   Recaudador en: Colecta de Sofia
+Todas usan la contraseña temporal definida localmente en DEMO_PASSWORD al
+iniciar el backend. No hay contraseñas fijas en este archivo.
 
-2. Maria Gomez
-   Email: maria.gomez@gmail.com
-   Contraseña: Participante123!
-   Rol: PARTICIPANTE
-   Beneficiaria: Sofia
-   Recaudadora en: Colectas de Tomas y Valentina
+1. Lucia Torres
+   Email: demo.lucia@example.org
+   Uso: administradora del grupo Familias UTN - Turno Mañana.
 
-3. Carlos Fernandez
-   Email: carlos.fernandez@gmail.com
-   Contraseña: Participante123!
-   Rol: PARTICIPANTE
-   Beneficiaria: Valentina
-   Recaudador en: Colecta de Martina
+2. Carlos Fernandez
+   Email: demo.carlos@example.org
+   Uso: participante y recaudador de una colecta en curso.
 
-4. Laura Paz
-   Email: laura.paz@gmail.com
-   Contraseña: Participante123!
-   Rol: PARTICIPANTE
-   Beneficiaria: Martina
-   Recaudadora en: Colecta de Benjamin
+Otras cuentas demo:
+   demo.maria@example.org
+   demo.laura@example.org
+   demo.diego@example.org
+   demo.ana@example.org
 
-5. Diego Rios
-   Email: diego.rios@gmail.com
-   Contraseña: Participante123!
-   Rol: PARTICIPANTE
-   Beneficiario: Benjamin
-   Recaudador en: Colecta de Camila
-
-6. Ana Suarez
-   Email: ana.suarez@gmail.com
-   Contraseña: Participante123!
-   Rol: PARTICIPANTE
-   Beneficiaria: Camila
-   Recaudadora en: Ninguna
+Al volver a iniciar con el perfil de demo, se restablecen los datos reservados
+para la demostracion. No usar este perfil con bases personales o productivas.

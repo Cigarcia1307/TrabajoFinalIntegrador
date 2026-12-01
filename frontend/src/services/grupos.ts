@@ -109,7 +109,59 @@ export interface IngresoGrupoResponse {
 
 export interface HijosGrupoResponse {
   grupoId: string
+  solicitudId: string | null
+  tipo: 'CAMBIO_HIJOS' | 'BAJA'
   hijosIds: string[]
+  estado: 'APLICADO' | 'PENDIENTE' | 'APROBADA' | 'RECHAZADA'
+  descripcion: string
+  nombresHijos: string[]
+}
+
+export interface MembresiaGrupoActual {
+  grupoId: string
+  rol: 'ADMINISTRADOR' | 'PARTICIPANTE'
+  hijosIds: string[]
+  activo: boolean
+}
+
+export interface SolicitudGrupo {
+  grupoId: string
+  solicitudId: string
+  tipo: 'CAMBIO_HIJOS' | 'BAJA'
+  hijosIds: string[]
+  estado: 'PENDIENTE' | 'APROBADA' | 'RECHAZADA'
+  descripcion: string
+  nombresHijos: string[]
+}
+
+export interface ParticipanteGrupo {
+  id: string
+  nombre: string
+  apellido: string
+}
+
+export function listarParticipantesGrupo(
+  grupoId: string,
+): Promise<ParticipanteGrupo[]> {
+  return api.get<ParticipanteGrupo[]>(
+    `/api/grupos/${grupoId}/participantes`,
+  )
+}
+
+export function obtenerCiclosDeGrupo(
+  grupoId: string,
+): Promise<CicloLectivoGrupo[]> {
+  return api.get<CicloLectivoGrupo[]>(
+    `/api/grupos/${grupoId}/ciclos`,
+  )
+}
+
+export function obtenerCicloActivoDeGrupo(
+  grupoId: string,
+): Promise<CicloLectivoGrupo> {
+  return api.get<CicloLectivoGrupo>(
+    `/api/grupos/${grupoId}/ciclos/activo`,
+  )
 }
 
 // Obtener los grupos a los que pertenece mi cuenta.
@@ -164,5 +216,49 @@ export function actualizarMisHijosDelGrupo(
   return api.put<HijosGrupoResponse>(
     `/api/grupos/${grupoId}/mis-hijos`,
     { hijosIds },
+  )
+}
+
+export function obtenerMiMembresiaGrupo(
+  grupoId: string,
+): Promise<MembresiaGrupoActual> {
+  return api.get<MembresiaGrupoActual>(
+    `/api/grupos/${grupoId}/mi-membresia`,
+  )
+}
+
+export function listarSolicitudesGrupo(
+  grupoId: string,
+): Promise<SolicitudGrupo[]> {
+  return api.get<SolicitudGrupo[]>(`/api/grupos/${grupoId}/solicitudes`)
+}
+
+export function resolverSolicitudGrupo(
+  grupoId: string,
+  solicitudId: string,
+  aprobar: boolean,
+): Promise<SolicitudGrupo> {
+  return api.post<SolicitudGrupo>(
+    `/api/grupos/${grupoId}/solicitudes/${solicitudId}/resolver`,
+    { aprobar },
+  )
+}
+
+export function solicitarBajaGrupo(
+  grupoId: string,
+): Promise<HijosGrupoResponse> {
+  return api.post<HijosGrupoResponse>(
+    `/api/grupos/${grupoId}/mi-membresia/salir`,
+    {},
+  )
+}
+
+export function transferirAdministracionGrupo(
+  grupoId: string,
+  nuevoAdministradorId: string,
+): Promise<void> {
+  return api.post<void>(
+    `/api/grupos/${grupoId}/administrador/transferir`,
+    { nuevoAdministradorId },
   )
 }
