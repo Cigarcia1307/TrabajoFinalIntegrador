@@ -4,8 +4,10 @@ import com.colectaapp.backend.aportes.AportesDtos.CambioAporte;
 import com.colectaapp.backend.aportes.AportesDtos.ResumenColecta;
 import com.colectaapp.backend.colectas.Colecta;
 import com.colectaapp.backend.colectas.ColectaRepository;
+import com.colectaapp.backend.grupos.MembresiaGrupoRepository;
 import com.colectaapp.backend.participantes.Participante;
 import com.colectaapp.backend.participantes.ParticipanteRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -28,10 +30,20 @@ public class AporteService {
 
     private final ColectaRepository colectaRepository;
     private final ParticipanteRepository participanteRepository;
+    private MembresiaGrupoRepository membresiaGrupoRepository;
 
     public AporteService(ColectaRepository colectaRepository, ParticipanteRepository participanteRepository) {
         this.colectaRepository = colectaRepository;
         this.participanteRepository = participanteRepository;
+    }
+
+    @Autowired
+    public AporteService(
+            ColectaRepository colectaRepository,
+            ParticipanteRepository participanteRepository,
+            MembresiaGrupoRepository membresiaGrupoRepository) {
+        this(colectaRepository, participanteRepository);
+        this.membresiaGrupoRepository = membresiaGrupoRepository;
     }
 
     // ── Consultas ───────────────────────────────────────────────────────────
@@ -75,6 +87,72 @@ public class AporteService {
                 .toList();
     }
 
+    public List<Aporte> obtenerAportesGrupo(
+            String grupoId, String cicloLectivoId, String colectaId, String emailUsuario) {
+        Colecta colecta = colectaGrupo(colectaId, grupoId, cicloLectivoId);
+        String usuarioId = idDeActivo(emailUsuario);
+        boolean miembroActivo = esMembresiaActiva(grupoId, usuarioId);
+        if (!miembroActivo && colecta.getAportes().stream()
+                .noneMatch(a -> usuarioId.equals(a.getPadreId()))) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "No pertenece al grupo ni tiene aportes registrados");
+        }
+        List<Aporte> aportes = miembroActivo
+                ? colectaConAportesGrupo(colecta, grupoId)
+                : colecta.getAportes();
+        if (miembroActivo && esRecaudador(colecta, usuarioId)) {
+            return aportes;
+        }
+        return aportes.stream()
+                .filter(a -> a.getPadreId().equals(usuarioId))
+                .toList();
+    }
+
+    public Aporte actualizarGrupo(
+            String grupoId,
+            String cicloLectivoId,
+            String colectaId,
+            String padreId,
+            CambioAporte cambio,
+            String emailUsuario) {
+        Colecta colecta = colectaGrupo(colectaId, grupoId, cicloLectivoId);
+        String usuarioId = idDeActivo(emailUsuario);
+        if (!esMembresiaActiva(grupoId, usuarioId)) {
+            boolean tieneAportePendiente = colecta.getAportes().stream()
+                    .anyMatch(a -> usuarioId.equals(a.getPadreId())
+                            && Boolean.TRUE.equals(a.getParticipa())
+                            && !a.isPagado());
+            if (!usuarioId.equals(padreId)
+                    || !Boolean.TRUE.equals(cambio.pagado())
+                    || cambio.participa() != null
+                    || !tieneAportePendiente) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Una cuenta que salió del grupo solo puede saldar sus aportes pendientes");
+            }
+        }
+        return actualizarAporte(colecta, padreId, cambio, usuarioId);
+    }
+
+    public ResumenColecta obtenerResumenGrupo(
+            String grupoId, String cicloLectivoId, String colectaId, String emailUsuario) {
+        Colecta colecta = colectaGrupo(colectaId, grupoId, cicloLectivoId);
+        String usuarioId = validarMembresiaActiva(grupoId, emailUsuario);
+        exigirRecaudador(colecta, usuarioId, "Solo el recaudador ve el resumen");
+        colectaConAportesGrupo(colecta, grupoId);
+        return resumir(colecta);
+    }
+
+    public List<Aporte> obtenerDeudaPendienteGrupo(
+            String grupoId, String cicloLectivoId, String colectaId, String emailUsuario) {
+        Colecta colecta = colectaGrupo(colectaId, grupoId, cicloLectivoId);
+        String usuarioId = validarMembresiaActiva(grupoId, emailUsuario);
+        exigirRecaudador(colecta, usuarioId, "Solo el recaudador ve la deuda pendiente");
+        return colectaConAportesGrupo(colecta, grupoId).stream()
+                .filter(a -> Boolean.TRUE.equals(a.getParticipa()) && !a.isPagado())
+                .toList();
+    }
+
     // ── Cambios ─────────────────────────────────────────────────────────────
 
     /**
@@ -84,6 +162,11 @@ public class AporteService {
     public Aporte actualizar(String colectaId, String padreId, CambioAporte cambio, String emailUsuario) {
         Colecta colecta = colectaConAportes(colectaId);
         String usuarioId = idDe(emailUsuario);
+        return actualizarAporte(colecta, padreId, cambio, usuarioId);
+    }
+
+    private Aporte actualizarAporte(
+            Colecta colecta, String padreId, CambioAporte cambio, String usuarioId) {
         boolean recaudador = esRecaudador(colecta, usuarioId);
 
         if (!recaudador && !padreId.equals(usuarioId)) {
@@ -155,10 +238,93 @@ public class AporteService {
         return colecta;
     }
 
+    private Colecta colectaGrupo(
+            String colectaId, String grupoId, String cicloLectivoId) {
+        if (membresiaGrupoRepository == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "El soporte multigrupo no está disponible");
+        }
+        Colecta colecta = colectaRepository.findById(colectaId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Colecta no encontrada"));
+        if (!grupoId.equals(colecta.getGrupoId())
+                || !cicloLectivoId.equals(colecta.getCicloLectivoId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "La colecta no pertenece al grupo y ciclo indicados");
+        }
+        return colecta;
+    }
+
+    private String validarMembresiaActiva(String grupoId, String emailUsuario) {
+        Participante participante = participanteRepository.findByEmail(emailUsuario)
+                .filter(Participante::isActivo)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED, "Usuario no encontrado"));
+        membresiaGrupoRepository
+                .findByGrupoIdAndParticipanteId(grupoId, participante.getId())
+                .filter(m -> m.isActivo())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.FORBIDDEN, "No pertenece al grupo"));
+        return participante.getId();
+    }
+
+    private boolean esMembresiaActiva(String grupoId, String participanteId) {
+        return membresiaGrupoRepository
+                .findByGrupoIdAndParticipanteId(grupoId, participanteId)
+                .filter(m -> m.isActivo())
+                .isPresent();
+    }
+
+    private List<Aporte> colectaConAportesGrupo(Colecta colecta, String grupoId) {
+        Set<String> yaTienen = colecta.getAportes().stream()
+                .map(Aporte::getPadreId)
+                .collect(Collectors.toSet());
+        List<String> miembros = membresiaGrupoRepository
+                .findByGrupoIdAndActivoTrue(grupoId)
+                .stream()
+                .map(m -> m.getParticipanteId())
+                .toList();
+        List<Aporte> faltantes = miembros.stream()
+                .filter(id -> !id.equals(colecta.getPadreId()))
+                .filter(id -> !yaTienen.contains(id))
+                .map(Aporte::nuevo)
+                .toList();
+        if (!faltantes.isEmpty() && !"cerrada".equals(colecta.getEstadoColecta())) {
+            colecta.getAportes().addAll(faltantes);
+            colectaRepository.save(colecta);
+        }
+        return colecta.getAportes();
+    }
+
+    private ResumenColecta resumir(Colecta colecta) {
+        List<Aporte> aportes = colecta.getAportes();
+        List<Aporte> participan = aportes.stream()
+                .filter(a -> Boolean.TRUE.equals(a.getParticipa()))
+                .toList();
+        return new ResumenColecta(
+                colecta.getId(),
+                aportes.stream().mapToDouble(Aporte::getMontoPagado).sum(),
+                colecta.getMontoTotalObjetivo(),
+                participan.size(),
+                (int) participan.stream().filter(Aporte::isPagado).count(),
+                (int) participan.stream().filter(a -> !a.isPagado()).count(),
+                (int) aportes.stream().filter(a -> a.getParticipa() == null).count());
+    }
+
     private String idDe(String email) {
         return participanteRepository.findByEmail(email)
                 .map(Participante::getId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario no encontrado"));
+    }
+
+    private String idDeActivo(String email) {
+        return participanteRepository.findByEmail(email)
+                .filter(Participante::isActivo)
+                .map(Participante::getId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED, "Usuario no encontrado o inactivo"));
     }
 
     private static boolean esRecaudador(Colecta colecta, String usuarioId) {

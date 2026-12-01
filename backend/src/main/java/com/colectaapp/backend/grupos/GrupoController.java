@@ -6,6 +6,8 @@ import com.colectaapp.backend.indices.votacion.VotacionGrupoService;
 import com.colectaapp.backend.indices.votacion.VotacionGrupoService.ConsultaVotacionIngreso;
 import com.colectaapp.backend.participantes.Participante;
 import com.colectaapp.backend.participantes.ParticipanteRepository;
+import com.colectaapp.backend.colectas.CicloLectivo;
+import com.colectaapp.backend.colectas.CicloLectivoService;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -33,6 +35,8 @@ public class GrupoController {
     private final IngresoGrupoService ingresoGrupoService;
     private final GrupoRepository grupoRepository;
     private final VotacionGrupoService votacionGrupoService;
+    private final CicloLectivoService cicloLectivoService;
+    private final AdministracionGrupoService administracionGrupoService;
 
     public GrupoController(
             GrupoService grupoService,
@@ -41,7 +45,9 @@ public class GrupoController {
             InvitacionGrupoService invitacionGrupoService,
             IngresoGrupoService ingresoGrupoService,
             GrupoRepository grupoRepository,
-            VotacionGrupoService votacionGrupoService) {
+            VotacionGrupoService votacionGrupoService,
+            CicloLectivoService cicloLectivoService,
+            AdministracionGrupoService administracionGrupoService) {
 
         this.grupoService = grupoService;
         this.creacionGrupoService = creacionGrupoService;
@@ -50,6 +56,8 @@ public class GrupoController {
         this.ingresoGrupoService = ingresoGrupoService;
         this.grupoRepository = grupoRepository;
         this.votacionGrupoService = votacionGrupoService;
+        this.cicloLectivoService = cicloLectivoService;
+        this.administracionGrupoService = administracionGrupoService;
     }
 
     // Crear un grupo completo.
@@ -87,6 +95,24 @@ public class GrupoController {
 
         return grupoService.obtenerMisGrupos(
                 participante.getId());
+    }
+
+    @GetMapping("/{grupoId}/ciclos")
+    public List<CicloLectivo> listarCiclos(
+            @PathVariable String grupoId,
+            @AuthenticationPrincipal Jwt jwt) {
+        Participante participante = obtenerParticipante(jwt);
+        return cicloLectivoService.listarCiclos(
+                grupoId, participante.getId());
+    }
+
+    @GetMapping("/{grupoId}/ciclos/activo")
+    public CicloLectivo obtenerCicloActivo(
+            @PathVariable String grupoId,
+            @AuthenticationPrincipal Jwt jwt) {
+        Participante participante = obtenerParticipante(jwt);
+        return cicloLectivoService.obtenerCicloActivo(
+                grupoId, participante.getId());
     }
 
     // Consultar el grupo y sus condiciones mediante invitación.
@@ -164,7 +190,7 @@ public class GrupoController {
 
     // Asociar los hijos seleccionados al grupo.
     @PutMapping("/{grupoId}/mis-hijos")
-    public AsociarHijosResponse asociarHijos(
+    public AdministracionGrupoService.SolicitudRespuesta asociarHijos(
             @PathVariable String grupoId,
             @Valid @RequestBody AsociarHijosRequest request,
             @AuthenticationPrincipal Jwt jwt) {
@@ -173,15 +199,8 @@ public class GrupoController {
 
         try {
 
-            MembresiaGrupo membresia =
-                    grupoService.asociarHijosAlGrupo(
-                            grupoId,
-                            participante.getId(),
-                            request.hijosIds());
-
-            return new AsociarHijosResponse(
-                    membresia.getGrupoId(),
-                    membresia.getHijosIds());
+            return administracionGrupoService.cambiarHijos(
+                    grupoId, participante.getId(), request.hijosIds());
 
         } catch (IllegalArgumentException e) {
 
@@ -266,8 +285,4 @@ public class GrupoController {
             List<@NotBlank String> hijosIds) {
     }
 
-    public record AsociarHijosResponse(
-            String grupoId,
-            List<String> hijosIds) {
-    }
 }

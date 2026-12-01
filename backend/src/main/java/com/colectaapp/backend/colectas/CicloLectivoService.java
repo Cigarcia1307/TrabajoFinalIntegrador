@@ -124,14 +124,14 @@ public class CicloLectivoService {
                 .findByGrupoIdAndParticipanteId(
                         grupoId, participanteId
                 )
-                .filter(m -> m.isActivo())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.FORBIDDEN,
                         "No pertenece al grupo."
                 ));
 
         if (requiereAdministrador
-                && membresia.getRol() != Rol.ADMINISTRADOR) {
+                && (!membresia.isActivo()
+                || membresia.getRol() != Rol.ADMINISTRADOR)) {
 
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,

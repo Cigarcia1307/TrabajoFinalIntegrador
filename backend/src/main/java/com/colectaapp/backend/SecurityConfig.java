@@ -120,7 +120,18 @@ public class SecurityConfig {
                                         "/api/auth/me")
                                 .hasAuthority("CUENTA_ACTIVA")
 
+                                .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/api/indices",
+                                        "/api/indices/*/cotizacion-actual")
+                                .hasAuthority("CUENTA_ACTIVA")
+
                                 // Nuevo sistema de multigrupos.
+                                .requestMatchers(
+                                        HttpMethod.POST,
+                                        "/api/precios-referencia/grupos/**")
+                                .hasAuthority("CUENTA_ACTIVA")
+
                                 .requestMatchers(
                                         "/api/grupos/**",
                                         "/api/cuenta",

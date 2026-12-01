@@ -5,6 +5,9 @@ import com.colectaapp.backend.colectas.Colecta;
 import com.colectaapp.backend.colectas.ColectaRepository;
 import com.colectaapp.backend.colectas.CicloLectivo;
 import com.colectaapp.backend.colectas.CicloLectivoRepository;
+import com.colectaapp.backend.grupos.MembresiaGrupoRepository;
+import com.colectaapp.backend.participantes.ParticipanteRepository;
+import com.colectaapp.backend.auth.Rol;
 import com.colectaapp.backend.indices.Indice;
 import com.colectaapp.backend.indices.cotizaciones.Cotizacion;
 import com.colectaapp.backend.indices.cotizaciones.CotizacionService;
@@ -17,6 +20,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -35,6 +39,8 @@ public class CongelamientoService {
         private final VotacionIndiceRepository votacionRepository;
         private final CotizacionService cotizacionService;
         private final PrecioReferenciaRepository precioRepository;
+        private MembresiaGrupoRepository membresiaGrupoRepository;
+        private ParticipanteRepository participanteRepository;
 
         public CongelamientoService(
                         ColectaRepository colectaRepository,
@@ -50,11 +56,72 @@ public class CongelamientoService {
                 this.precioRepository = precioRepository;
         }
 
+        @Autowired
+        public CongelamientoService(
+                        ColectaRepository colectaRepository,
+                        CicloLectivoRepository cicloLectivoRepository,
+                        VotacionIndiceRepository votacionRepository,
+                        CotizacionService cotizacionService,
+                        PrecioReferenciaRepository precioRepository,
+                        MembresiaGrupoRepository membresiaGrupoRepository,
+                        ParticipanteRepository participanteRepository) {
+                this(colectaRepository, cicloLectivoRepository, votacionRepository,
+                                cotizacionService, precioRepository);
+                this.membresiaGrupoRepository = membresiaGrupoRepository;
+                this.participanteRepository = participanteRepository;
+        }
+
         /**
          * Congela el monto individual de una colecta.
          */
         public Colecta congelar(String colectaId) {
                 return congelar(colectaId, LocalDate.now(ZONA_HORARIA));
+        }
+
+        public Colecta congelarGrupo(
+                        String grupoId,
+                        String cicloLectivoId,
+                        String colectaId,
+                        String emailUsuario) {
+                if (membresiaGrupoRepository == null || participanteRepository == null) {
+                        throw new ResponseStatusException(
+                                        HttpStatus.SERVICE_UNAVAILABLE,
+                                        "El soporte multigrupo no está disponible");
+                }
+
+                var participante = participanteRepository.findByEmail(emailUsuario)
+                                .filter(p -> p.isActivo())
+                                .orElseThrow(() -> new ResponseStatusException(
+                                                HttpStatus.UNAUTHORIZED,
+                                                "Usuario no encontrado"));
+                var membresia = membresiaGrupoRepository
+                                .findByGrupoIdAndParticipanteId(grupoId, participante.getId())
+                                .filter(m -> m.isActivo())
+                                .orElseThrow(() -> new ResponseStatusException(
+                                                HttpStatus.FORBIDDEN,
+                                                "No pertenece al grupo"));
+                if (membresia.getRol() != Rol.ADMINISTRADOR) {
+                        throw new ResponseStatusException(
+                                        HttpStatus.FORBIDDEN,
+                                        "Solo un administrador puede congelar el monto");
+                }
+
+                Colecta colecta = colectaRepository.findById(colectaId)
+                                .orElseThrow(() -> new ResponseStatusException(
+                                                HttpStatus.NOT_FOUND,
+                                                "No se encontró la colecta"));
+                if (!grupoId.equals(colecta.getGrupoId())
+                                || !cicloLectivoId.equals(colecta.getCicloLectivoId())) {
+                        throw new ResponseStatusException(
+                                        HttpStatus.NOT_FOUND,
+                                        "La colecta no pertenece al grupo y ciclo indicados");
+                }
+
+                return congelarConVotacion(
+                                colecta,
+                                LocalDate.now(ZONA_HORARIA),
+                                votacionRepository.findByGrupoIdAndCicloLectivoId(
+                                                grupoId, cicloLectivoId));
         }
 
         Colecta congelar(String colectaId, LocalDate fechaReal) {
@@ -149,6 +216,94 @@ public class CongelamientoService {
                 return colectaRepository.save(colecta);
         }
 
+        private Colecta congelarConVotacion(
+                        Colecta colecta,
+                        LocalDate fechaReal,
+                        Optional<VotacionIndice> votacionOptional) {
+                if (yaEstaCongelada(colecta)
+                                || precioRepository.findByColectaId(colecta.getId()).isPresent()) {
+                        throw new ResponseStatusException(
+                                        HttpStatus.CONFLICT,
+                                        "La colecta ya tiene un monto congelado");
+                }
+                if (colecta.getFechaCumpleanos() == null) {
+                        throw new ResponseStatusException(
+                                        HttpStatus.BAD_REQUEST,
+                                        "La colecta no tiene fecha de cumpleaños");
+                }
+
+                LocalDate fechaPrevista = calcularDiaCongelamiento(colecta.getFechaCumpleanos());
+                if (fechaPrevista.isAfter(fechaReal)) {
+                        throw new ResponseStatusException(
+                                        HttpStatus.BAD_REQUEST,
+                                        "Todavía no llegó la fecha prevista para congelar la colecta");
+                }
+
+                VotacionIndice votacion = votacionOptional
+                                .orElseThrow(() -> new ResponseStatusException(
+                                                HttpStatus.BAD_REQUEST,
+                                                "No existe una votación para este ciclo"));
+                if (!VotacionIndice.CERRADA.equals(votacion.getEstado())
+                                || votacion.getIndiceElegido() == null
+                                || votacion.getCantidadUnidades() == null
+                                || votacion.getCantidadUnidades() <= 0) {
+                        throw new ResponseStatusException(
+                                        HttpStatus.BAD_REQUEST,
+                                        "La votación no tiene un resultado válido");
+                }
+
+                Indice indice = Indice.desdeId(votacion.getIndiceElegido())
+                                .orElseThrow(() -> new ResponseStatusException(
+                                                HttpStatus.BAD_REQUEST,
+                                                "El índice elegido no es válido"));
+                Cotizacion cotizacion =
+                                cotizacionService.obtenerCotizacionHistorica(indice, fechaPrevista);
+                if (!fechaPrevista.equals(cotizacion.fecha())
+                                || cotizacion.valorUnitarioArs() <= 0) {
+                        throw new ResponseStatusException(
+                                        HttpStatus.SERVICE_UNAVAILABLE,
+                                        "No hay una cotización histórica válida para la fecha prevista");
+                }
+
+                double monto = Math.round(
+                                votacion.getCantidadUnidades()
+                                                * cotizacion.valorUnitarioArs()
+                                                * 100.0)
+                                / 100.0;
+                PrecioReferencia referencia = new PrecioReferencia(
+                                null,
+                                colecta.getId(),
+                                cotizacion.indice(),
+                                cotizacion.fecha(),
+                                cotizacion.valorUnitarioArs(),
+                                fechaPrevista,
+                                fechaReal);
+                try {
+                        precioRepository.save(referencia);
+                } catch (DuplicateKeyException e) {
+                        throw new ResponseStatusException(
+                                        HttpStatus.CONFLICT,
+                                        "La colecta ya tiene un monto congelado",
+                                        e);
+                }
+
+                colecta.setIndiceReferencia(indice.getId());
+                colecta.setCantidadUnidades(votacion.getCantidadUnidades());
+                colecta.setMontoIndividualPesos(monto);
+                if (colecta.getGrupoId() != null
+                                && membresiaGrupoRepository != null) {
+                        long familiasAportantes = membresiaGrupoRepository
+                                        .findByGrupoIdAndActivoTrue(colecta.getGrupoId())
+                                        .stream()
+                                        .map(m -> m.getParticipanteId())
+                                        .distinct()
+                                        .filter(id -> !id.equals(colecta.getPadreId()))
+                                        .count();
+                        colecta.setMontoTotalObjetivo(monto * familiasAportantes);
+                }
+                return colectaRepository.save(colecta);
+        }
+
         private boolean yaEstaCongelada(Colecta colecta) {
                 return colecta.getMontoIndividualPesos() > 0
                                 && colecta.getIndiceReferencia() != null
@@ -181,28 +336,66 @@ public class CongelamientoService {
         void congelarColectasPendientes(LocalDate hoy) {
 
                 CicloLectivo ciclo = cicloActivo();
-                if (ciclo == null) {
-                        return;
+                if (ciclo != null) {
+                        List<Colecta> colectas =
+                                        colectaRepository.findByCicloLectivo(ciclo.getAnio());
+
+                        for (Colecta colecta : colectas) {
+
+                                if (!colecta.isActivo()
+                                                || colecta.getFechaCumpleanos() == null
+                                                || yaEstaCongelada(colecta)
+                                                || precioRepository.findByColectaId(colecta.getId()).isPresent()) {
+                                        continue;
+                                }
+
+                                LocalDate fechaPrevista =
+                                                calcularDiaCongelamiento(colecta.getFechaCumpleanos());
+                                if (!fechaPrevista.isAfter(hoy)) {
+                                        try {
+                                                congelar(colecta.getId(), hoy);
+                                        } catch (ResponseStatusException e) {
+                                                log.warn("No se pudo congelar la colecta {}: {}",
+                                                                colecta.getId(), e.getReason());
+                                        }
+                                }
+                        }
                 }
 
-                List<Colecta> colectas = colectaRepository.findByCicloLectivo(ciclo.getAnio());
-
-                for (Colecta colecta : colectas) {
-
-                        if (!colecta.isActivo()
-                                        || colecta.getFechaCumpleanos() == null
-                                        || yaEstaCongelada(colecta)
-                                        || precioRepository.findByColectaId(colecta.getId()).isPresent()) {
+                for (CicloLectivo cicloGrupo : cicloLectivoRepository.findAll()) {
+                        if (!cicloGrupo.isActivo()
+                                        || cicloGrupo.getGrupoId() == null
+                                        || cicloGrupo.getGrupoId().isBlank()) {
                                 continue;
                         }
 
-                        LocalDate fechaPrevista = calcularDiaCongelamiento(colecta.getFechaCumpleanos());
-                        if (!fechaPrevista.isAfter(hoy)) {
-                                try {
-                                        congelar(colecta.getId(), hoy);
-                                } catch (ResponseStatusException e) {
-                                        log.warn("No se pudo congelar la colecta {}: {}",
-                                                        colecta.getId(), e.getReason());
+                        List<Colecta> colectasGrupo =
+                                        colectaRepository.findByGrupoIdAndCicloLectivoId(
+                                                        cicloGrupo.getGrupoId(),
+                                                        cicloGrupo.getId());
+                        for (Colecta colecta : colectasGrupo) {
+                                if (!colecta.isActivo()
+                                                || colecta.getFechaCumpleanos() == null
+                                                || yaEstaCongelada(colecta)
+                                                || precioRepository.findByColectaId(colecta.getId()).isPresent()) {
+                                        continue;
+                                }
+                                LocalDate prevista =
+                                                calcularDiaCongelamiento(colecta.getFechaCumpleanos());
+                                if (!prevista.isAfter(hoy)) {
+                                        try {
+                                                congelarConVotacion(
+                                                                colecta,
+                                                                hoy,
+                                                                votacionRepository
+                                                                                .findByGrupoIdAndCicloLectivoId(
+                                                                                                cicloGrupo.getGrupoId(),
+                                                                                                cicloGrupo.getId()));
+                                        } catch (ResponseStatusException e) {
+                                                log.warn("No se pudo congelar la colecta multigrupo {}: {}",
+                                                                colecta.getId(),
+                                                                e.getReason());
+                                        }
                                 }
                         }
                 }
@@ -214,22 +407,34 @@ public class CongelamientoService {
          */
         void archivarCotizacionDelCicloActivo(LocalDate hoy) {
                 CicloLectivo ciclo = cicloActivo();
-                if (ciclo == null) {
-                        return;
+                if (ciclo != null) {
+                        Optional<VotacionIndice> votacion =
+                                        votacionRepository.findByCicloLectivo(ciclo.getAnio());
+                        votacion.filter(v -> VotacionIndice.CERRADA.equals(v.getEstado()))
+                                        .map(VotacionIndice::getIndiceElegido)
+                                        .filter(java.util.Objects::nonNull)
+                                        .flatMap(id -> Indice.desdeId(id))
+                                        .ifPresent(indice ->
+                                                        cotizacionService.archivarCotizacionDisponible(indice, hoy));
                 }
 
-                Optional<VotacionIndice> votacion = votacionRepository.findByCicloLectivo(ciclo.getAnio());
-                if (votacion.isEmpty()
-                                || !VotacionIndice.CERRADA.equals(votacion.get().getEstado())
-                                || votacion.get().getIndiceElegido() == null) {
-                        return;
+                for (CicloLectivo cicloGrupo : cicloLectivoRepository.findAll()) {
+                        if (!cicloGrupo.isActivo()
+                                        || cicloGrupo.getGrupoId() == null
+                                        || cicloGrupo.getGrupoId().isBlank()) {
+                                continue;
+                        }
+                        Optional<VotacionIndice> votacion =
+                                        votacionRepository.findByGrupoIdAndCicloLectivoId(
+                                                        cicloGrupo.getGrupoId(),
+                                                        cicloGrupo.getId());
+                        votacion.filter(v -> VotacionIndice.CERRADA.equals(v.getEstado()))
+                                        .map(VotacionIndice::getIndiceElegido)
+                                        .filter(java.util.Objects::nonNull)
+                                        .flatMap(Indice::desdeId)
+                                        .ifPresent(indice ->
+                                                        cotizacionService.archivarCotizacionDisponible(indice, hoy));
                 }
-
-                Indice indice = Indice.desdeId(votacion.get().getIndiceElegido())
-                                .orElseThrow(() -> new ResponseStatusException(
-                                                HttpStatus.BAD_REQUEST,
-                                                "El índice elegido no es válido"));
-                cotizacionService.archivarCotizacionDisponible(indice, hoy);
         }
 
         private CicloLectivo cicloActivo() {

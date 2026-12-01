@@ -1,6 +1,7 @@
 package com.colectaapp.backend.indices.votacion;
 
 import com.colectaapp.backend.auth.Rol;
+import com.colectaapp.backend.colectas.ColectaGrupoService;
 import com.colectaapp.backend.colectas.CicloLectivoRepository;
 import com.colectaapp.backend.grupos.GrupoRepository;
 import com.colectaapp.backend.grupos.MembresiaGrupo;
@@ -9,6 +10,7 @@ import com.colectaapp.backend.indices.Indice;
 import com.colectaapp.backend.indices.dto.IndicesDtos.*;
 import com.colectaapp.backend.participantes.ParticipanteRepository;
 import org.springframework.http.HttpStatus;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -34,6 +36,7 @@ public class VotacionGrupoService {
     private final MembresiaGrupoRepository membresiaRepository;
     private final CicloLectivoRepository cicloRepository;
     private final ParticipanteRepository participanteRepository;
+    private final ColectaGrupoService colectaGrupoService;
 
     public VotacionGrupoService(
             VotacionIndiceRepository repository,
@@ -41,12 +44,25 @@ public class VotacionGrupoService {
             MembresiaGrupoRepository membresiaRepository,
             CicloLectivoRepository cicloRepository,
             ParticipanteRepository participanteRepository) {
+        this(repository, grupoRepository, membresiaRepository,
+                cicloRepository, participanteRepository, null);
+    }
+
+    @Autowired
+    public VotacionGrupoService(
+            VotacionIndiceRepository repository,
+            GrupoRepository grupoRepository,
+            MembresiaGrupoRepository membresiaRepository,
+            CicloLectivoRepository cicloRepository,
+            ParticipanteRepository participanteRepository,
+            ColectaGrupoService colectaGrupoService) {
 
         this.repository = repository;
         this.grupoRepository = grupoRepository;
         this.membresiaRepository = membresiaRepository;
         this.cicloRepository = cicloRepository;
         this.participanteRepository = participanteRepository;
+        this.colectaGrupoService = colectaGrupoService;
     }
 
     @Transactional
@@ -112,6 +128,7 @@ public class VotacionGrupoService {
                 buscarVotacion(grupoId, cicloId);
 
         actualizarEstadoSiVencio(votacion);
+        sincronizarRuedaSiCerrada(votacion);
 
         return vistaDe(votacion, membresia);
     }
@@ -126,6 +143,7 @@ public class VotacionGrupoService {
 
         VotacionIndice votacion = buscarVotacion(grupoId, ciclo.getId());
         actualizarEstadoSiVencio(votacion);
+        sincronizarRuedaSiCerrada(votacion);
 
         var opciones = votacion.getOpciones().stream()
                 .map(o -> new OpcionIngreso(o.getIndice(),
@@ -229,7 +247,9 @@ public class VotacionGrupoService {
 
         finalizar(votacion, ganadora);
 
-        return vistaDe(repository.save(votacion), membresia);
+        VotacionIndice guardada = repository.save(votacion);
+        sincronizarRuedaSiCerrada(guardada);
+        return vistaDe(guardada, membresia);
     }
 
     @Transactional
@@ -267,6 +287,15 @@ public class VotacionGrupoService {
         }
 
         repository.save(votacion);
+        sincronizarRuedaSiCerrada(votacion);
+    }
+
+    private void sincronizarRuedaSiCerrada(VotacionIndice votacion) {
+        if (colectaGrupoService != null
+                && VotacionIndice.CERRADA.equals(votacion.getEstado())) {
+            colectaGrupoService.generarOSincronizar(
+                    votacion.getGrupoId(), votacion.getCicloLectivoId());
+        }
     }
 
     private void finalizar(
