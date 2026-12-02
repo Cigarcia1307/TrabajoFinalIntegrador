@@ -12,7 +12,7 @@ export function ResumenRecaudacion({ resumen, congelado }: { resumen: ResumenCol
       : 0
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container flex flex-col gap-4">
       {congelado ? (
         <div>
           <div className="flex items-baseline justify-between gap-3">
@@ -41,7 +41,7 @@ export function ResumenRecaudacion({ resumen, congelado }: { resumen: ResumenCol
         </p>
       )}
 
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-2 @md:grid-cols-4">
         <Dato etiqueta="Pagaron" valor={resumen.cantidadPagaron} />
         <Dato etiqueta="Pendientes" valor={resumen.cantidadPendientes} destacado={resumen.cantidadPendientes > 0} />
         <Dato etiqueta="Sin responder" valor={resumen.cantidadSinResponder} />

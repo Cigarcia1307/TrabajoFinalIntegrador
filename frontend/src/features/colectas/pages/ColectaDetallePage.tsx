@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router'
 import type { Colecta } from '../../../types/api'
 import { obtenerColecta } from '../../../services/colectas'
 import { listarParticipantes } from '../../../services/participantes'
+import { EncabezadoPagina } from '../../../components/ui'
 
 export function ColectaDetallePage() {
     const { id } = useParams<{ id: string }>()
@@ -56,21 +57,19 @@ export function ColectaDetallePage() {
 
     return (
         <div className="mx-auto max-w-3xl space-y-6">
-            <Link to="/colectas" className="text-sm underline">
+            <Link to="/colectas" className="text-body underline">
                 Volver a colectas
             </Link>
 
-            <h1 className="text-2xl font-bold text-tinta">
-                Detalle de la colecta
-            </h1>
+            <EncabezadoPagina color="turquesa" etiqueta="Nuestra rueda" titulo="Detalle de la colecta" />
 
             {cargando && <p>Cargando colecta...</p>}
 
-            {error && <p role="alert" className="text-red-700">{error}</p>}
+            {error && <p role="alert" className="text-error">{error}</p>}
 
             {!cargando && colecta && (
-                <div className="space-y-3 rounded-2xl border border-gray-200 bg-white p-6">
-                    <h2 className="text-xl font-semibold">
+                <div className="space-y-3 rounded-card border border-borde bg-superficie p-6 shadow-sutil">
+                    <h2 className="text-h3 font-semibold">
                         {colecta.beneficiarioNombre}
                     </h2>
 

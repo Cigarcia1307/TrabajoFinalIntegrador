@@ -4,11 +4,14 @@ import com.colectaapp.backend.indices.cotizaciones.NaftaYpfStrategy.PrecioInform
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * Pruebas de la Strategy de la nafta (Módulo 4): cómo se lee el CSV de datos abiertos
@@ -70,5 +73,21 @@ class NaftaYpfStrategyTest {
                 new PrecioInformado(3000, null)));
 
         assertThat(cotizacion.valorUnitarioArs()).isEqualTo(2000.0);
+    }
+
+    @Test
+    @DisplayName("si todavía no se descargó el CSV, responde al instante con el precio cargado a mano")
+    void noHaceEsperarMientrasDescarga() {
+        CotizacionCargadaService cargadas = mock(CotizacionCargadaService.class);
+        Cotizacion cargada = new Cotizacion("nafta_ypf", LocalDate.of(2026, 11, 1), 1490, Cotizacion.CARGADA);
+        when(cargadas.ultimaObligatoria(com.colectaapp.backend.indices.Indice.NAFTA_YPF)).thenReturn(cargada);
+        // URL que no responde: la descarga falla en segundo plano, la consulta no la espera.
+        NaftaYpfStrategy conUrl = new NaftaYpfStrategy(cargadas, "http://10.255.255.1/precios.csv", "CAPITAL FEDERAL");
+
+        Instant inicio = Instant.now();
+        Cotizacion respuesta = conUrl.obtenerCotizacionActual();
+
+        assertThat(respuesta).isEqualTo(cargada);
+        assertThat(Duration.between(inicio, Instant.now())).isLessThan(Duration.ofSeconds(2));
     }
 }

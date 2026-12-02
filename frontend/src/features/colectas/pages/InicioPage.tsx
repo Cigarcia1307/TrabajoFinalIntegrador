@@ -31,8 +31,8 @@ export function InicioPage() {
       Icono: Cake,
       ruta: '/mis-hijos',
       boton: 'Registrar o consultar',
-      fondoIcono: 'bg-[#FCE9E3]',
-      colorIcono: 'text-[#D77962]',
+      fondoIcono: 'bg-confeti-coral',
+      colorIcono: 'text-tinta',
     },
     {
       titulo: 'Mis datos',
@@ -40,8 +40,8 @@ export function InicioPage() {
       Icono: UserRound,
       ruta: '/mis-datos',
       boton: 'Ver mis datos',
-      fondoIcono: 'bg-[#E4F5F4]',
-      colorIcono: 'text-[#168F87]',
+      fondoIcono: 'bg-confeti-turquesa',
+      colorIcono: 'text-tinta',
     },
     {
       titulo: 'Mis aportes',
@@ -49,8 +49,8 @@ export function InicioPage() {
       Icono: Gift,
       ruta: '/aportes',
       boton: 'Ver mis aportes',
-      fondoIcono: 'bg-[#FFF4D5]',
-      colorIcono: 'text-[#C48C25]',
+      fondoIcono: 'bg-confeti-mostaza',
+      colorIcono: 'text-pendiente',
     },
     {
       titulo: 'Quiero ser voluntario',
@@ -58,8 +58,8 @@ export function InicioPage() {
       Icono: HandHeart,
       ruta: '/voluntarios',
       boton: 'Quiero participar',
-      fondoIcono: 'bg-[#E4F5F4]',
-      colorIcono: 'text-[#168F87]',
+      fondoIcono: 'bg-confeti-lila',
+      colorIcono: 'text-tinta',
     },
   ]
 
@@ -67,16 +67,16 @@ export function InicioPage() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 p-4 md:p-8">
 
         {/* Bienvenida */}
-        <section className="relative overflow-hidden rounded-3xl border border-[#CDE9E5] bg-[#EAF7F5] p-7 shadow-sm md:p-10">
+        <section className="relative overflow-hidden rounded-panel bg-confeti-mostaza/55 p-7 md:p-10">
 
           <div
               aria-hidden="true"
-              className="absolute -right-12 -top-12 h-48 w-48 rounded-full bg-[#CBECE7] opacity-70"
+              className="absolute -right-12 -top-12 h-48 w-48 rounded-full bg-confeti-coral"
           />
 
           <div
               aria-hidden="true"
-              className="absolute -bottom-16 right-28 h-36 w-36 rounded-full bg-[#FFF1CB] opacity-80"
+              className="absolute -bottom-16 right-28 h-36 w-36 rounded-full bg-confeti-turquesa"
           />
 
           <div className="relative flex flex-col items-center gap-8 md:flex-row md:gap-10">
@@ -84,31 +84,31 @@ export function InicioPage() {
             {/* Texto de bienvenida */}
             <div className="flex-1">
               <div className="mb-5 flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-[#D77962] shadow-sm">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-tinta shadow-sutil">
                 <Heart size={23} />
               </span>
 
-                <span className="text-xs font-bold tracking-wider text-[#168F87]">
+                <span className="text-caption font-bold tracking-wider text-tinta">
                 NUESTRA RUEDA DE CUMPLEAÑOS
               </span>
               </div>
 
-              <h1 className="mb-4 text-3xl font-bold text-[#293D3A] md:text-4xl">
+              <h1 className="mb-4 text-h1 font-bold text-tinta md:text-h1">
                 {nombre ? `¡Hola, ${nombre}!` : '¡Bienvenido a ColectaApp!'}
               </h1>
 
-              <p className="mb-4 text-lg font-semibold text-[#168F87]">
+              <p className="mb-4 text-lead font-semibold text-tinta">
                 ¡Qué bueno que seas parte de nuestra rueda!
               </p>
 
-              <p className="max-w-2xl leading-relaxed text-[#485B58]">
+              <p className="max-w-2xl leading-relaxed text-tinta">
                 En ColectaApp, las familias nos organizamos para que
                 cada chico reciba su regalo cuando llegue su cumpleaños.
                 Entre todos hacemos que la rueda siga girando y que
                 nadie se quede afuera.
               </p>
 
-              <div className="mt-6 flex items-center gap-2 text-sm font-medium text-[#168F87]">
+              <div className="mt-6 flex items-center gap-2 text-body font-medium text-tinta">
                 <Heart size={16} />
                 Cada cumpleaños cuenta
               </div>
@@ -116,7 +116,7 @@ export function InicioPage() {
 
             {/* Logo original de ColectaApp */}
             <div className="flex shrink-0 items-center justify-center">
-              <div className="flex h-36 w-36 items-center justify-center rounded-full border border-white bg-white/70 shadow-sm md:h-44 md:w-44">
+              <div className="flex h-36 w-36 items-center justify-center rounded-full border border-white bg-white/70 shadow-sutil md:h-44 md:w-44">
                 <div className="scale-[3]">
                   <LogoRueda conNombre={false} />
                 </div>
@@ -127,11 +127,11 @@ export function InicioPage() {
 
         {/* Secciones principales */}
         <section>
-          <h2 className="mb-2 text-2xl font-bold text-[#293D3A]">
+          <h2 className="mb-2 text-h2 font-bold text-tinta">
             Mi participación
           </h2>
 
-          <p className="mb-6 text-[#6B716F]">
+          <p className="mb-6 text-texto-suave">
             Elegí qué querés hacer para participar en nuestra rueda.
           </p>
 
@@ -139,7 +139,7 @@ export function InicioPage() {
             {secciones.map((seccion) => (
                 <article
                     key={seccion.titulo}
-                    className="flex flex-col rounded-2xl border border-[#E8E6DF] bg-white p-6 shadow-sm transition-all hover:border-[#B7DED9] hover:shadow-md"
+                    className="flex flex-col rounded-2xl border border-borde bg-white p-6 shadow-sutil transition-all hover:border-tinta hover:shadow-elevado"
                 >
                   <div
                       className={`mb-4 flex h-12 w-12 items-center justify-center rounded-2xl ${seccion.fondoIcono}`}
@@ -151,18 +151,18 @@ export function InicioPage() {
                     />
                   </div>
 
-                  <h3 className="mb-2 text-xl font-bold text-[#293D3A]">
+                  <h3 className="mb-2 text-h3 font-bold text-tinta">
                     {seccion.titulo}
                   </h3>
 
-                  <p className="mb-6 flex-1 text-sm leading-relaxed text-[#6B716F]">
+                  <p className="mb-6 flex-1 text-body leading-relaxed text-texto-suave">
                     {seccion.descripcion}
                   </p>
 
                   <button
                       type="button"
                       onClick={() => navigate(seccion.ruta)}
-                      className="flex w-fit items-center gap-2 rounded-xl bg-[#168F87] px-5 py-3 font-semibold text-white transition-colors hover:bg-[#11766F]"
+                      className="flex w-fit items-center gap-2 rounded-full bg-tinta px-5 py-3 font-bold text-white transition-colors hover:bg-tinta-hover"
                   >
                     {seccion.boton}
                     <ArrowRight size={17} aria-hidden="true" />

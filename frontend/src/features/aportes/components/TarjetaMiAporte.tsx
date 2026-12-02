@@ -190,14 +190,16 @@ function Acciones({ datos, guardando, responder }: AccionesProps) {
 function DatosTransferencia({ datos }: { datos: DatosMiAporte }) {
   const { recaudador } = datos
   return (
-    <div className="flex flex-col gap-3 rounded-control bg-crema p-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0">
-        <p className="text-caption text-texto-suave">
-          Transferile a {recaudador.nombre} {recaudador.apellido.charAt(0)}. (recaudador/a)
-        </p>
-        <p className="font-bold break-all">{recaudador.cbuAlias}</p>
+    <div className="@container">
+      <div className="flex flex-col items-start gap-3 rounded-control bg-crema p-4 @md:flex-row @md:items-center @md:justify-between">
+        <div className="min-w-0">
+          <p className="text-caption text-texto-suave">
+            Transferile a {recaudador.nombre} {recaudador.apellido.charAt(0)}. (recaudador/a)
+          </p>
+          <p className="font-bold break-words">{recaudador.cbuAlias}</p>
+        </div>
+        <BotonCopiar texto={recaudador.cbuAlias} etiqueta="Copiar alias" />
       </div>
-      <BotonCopiar texto={recaudador.cbuAlias} etiqueta="Copiar alias" />
     </div>
   )
 }

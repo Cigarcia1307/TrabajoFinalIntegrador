@@ -16,6 +16,9 @@ import java.util.List;
 @Service
 public class ParticipanteService {
 
+    /** Edad máxima de un beneficiario: la rueda es de chicos en edad escolar. */
+    static final int EDAD_MAXIMA_BENEFICIARIO = 18;
+
     private final ParticipanteRepository repository;
     private final CicloLectivoRepository cicloRepository;
     private final ColectaRepository colectaRepository;
@@ -81,6 +84,7 @@ public class ParticipanteService {
             Beneficiario beneficiario,
             String emailUsuario) {
         exigirPropietarioOAdministrador(id, emailUsuario);
+        exigirFecha(beneficiario.getFechaNacimiento());
         Participante participante = buscarPorId(id);
         participante.getHijos().add(beneficiario);
         return repository.save(participante);
@@ -202,6 +206,17 @@ public class ParticipanteService {
     private void exigirFecha(LocalDate fecha) {
         if (fecha == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La fecha de nacimiento es obligatoria");
+        }
+        LocalDate hoy = LocalDate.now();
+        if (fecha.isAfter(hoy)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "La fecha de nacimiento no puede ser futura");
+        }
+        if (fecha.isBefore(hoy.minusYears(EDAD_MAXIMA_BENEFICIARIO))) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "La fecha de nacimiento no es válida: el beneficiario no puede tener más de "
+                            + EDAD_MAXIMA_BENEFICIARIO + " años");
         }
     }
 

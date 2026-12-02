@@ -1,8 +1,10 @@
 
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
+import { UserRound } from 'lucide-react'
+import { FondoConfeti } from '../../../components/marca/FondoConfeti'
 import { LogoRueda } from '../../../components/marca/LogoRueda'
-import { Boton, Card } from '../../../components/ui'
+import { Boton, CampoContrasena, Card } from '../../../components/ui'
 import { iniciarSesion } from '../../../services/auth'
 
 export function LoginPage() {
@@ -28,51 +30,60 @@ export function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-8 px-5">
+    <FondoConfeti>
       <LogoRueda />
 
-      <Card className="w-full max-w-sm">
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-          <h1 className="text-xl font-bold">Iniciar sesión</h1>
+      <Card className="w-full shadow-elevado">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-5 p-2 sm:p-4">
+          <div className="flex flex-col items-center gap-3 text-center">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-confeti-lila text-tinta">
+              <UserRound size={28} aria-hidden />
+            </span>
+            <p className="text-caption font-bold uppercase tracking-widest text-texto-suave">
+              Sigamos celebrando
+            </p>
+            <h1 className="text-h1 font-extrabold text-tinta">¡Qué bueno verte!</h1>
+            <p className="text-body text-texto-suave">Iniciá sesión para ver las colectas de tu grupo.</p>
+          </div>
 
           <label className="flex flex-col gap-2">
-            Email
+            <span className="font-bold text-tinta">Email</span>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="rounded-xl border p-3"
+              className="w-full rounded-control border border-borde-control bg-superficie p-3 text-body text-tinta"
               placeholder="tu@email.com"
             />
           </label>
 
           <label className="flex flex-col gap-2">
-            Contraseña
-            <input
-              type="password"
+            <span className="font-bold text-tinta">Contraseña</span>
+            <CampoContrasena
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="rounded-xl border p-3"
+              autoComplete="current-password"
+              className="rounded-control border border-borde-control bg-superficie p-3 text-body text-tinta"
               placeholder="Tu contraseña"
             />
           </label>
 
-          {error && <p className="text-red-600">{error}</p>}
+          {error && (
+            <p role="alert" className="rounded-control bg-error-bg p-3 text-error">
+              {error}
+            </p>
+          )}
 
           <Boton type="submit" anchoCompleto disabled={cargando}>
             {cargando ? 'Ingresando...' : 'Ingresar'}
           </Boton>
-          <button
-              type="button"
-              onClick={() => navigate('/registro')}
-              className="text-tinta underline"
-            >
-              ¿Tenés una invitación? Crear cuenta
-            </button>
+          <Boton variante="texto" onClick={() => navigate('/registro')}>
+            ¿Tenés una invitación? Crear cuenta
+          </Boton>
         </form>
       </Card>
-    </main>
+    </FondoConfeti>
   )
 }

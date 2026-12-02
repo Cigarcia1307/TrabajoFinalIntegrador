@@ -79,7 +79,7 @@ export function PanelRecaudador({ colectaId }: { colectaId: string }) {
         </p>
       )}
 
-      <div className="grid gap-8 lg:grid-cols-2">
+      <div className="grid gap-8 xl:grid-cols-2">
         <div className="flex flex-col gap-6">
           <ResumenRecaudacion resumen={resumen} congelado={congelado} />
           {puedeRecordar && <RecordatorioGrupo texto={mensajeParaGrupo(datosMensaje)} />}

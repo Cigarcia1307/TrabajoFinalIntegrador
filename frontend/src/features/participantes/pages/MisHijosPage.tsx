@@ -10,6 +10,12 @@ import {
     solicitarCambioFechaBeneficiario,
 } from '../../../services/participantes'
 import type { Participante } from '../../../types/api'
+import { EncabezadoPagina } from '../../../components/ui'
+import {
+    fechaMaximaNacimiento,
+    fechaMinimaNacimiento,
+    validarFechaNacimiento,
+} from '../../../lib/fechaNacimiento'
 
 export function MisHijosPage() {
     const [participante, setParticipante] = useState<Participante | null>(null)
@@ -20,6 +26,9 @@ export function MisHijosPage() {
     const [nombre, setNombre] = useState('')
     const [fechaNacimiento, setFechaNacimiento] = useState('')
     const [indiceEditando, setIndiceEditando] = useState<number | null>(null)
+    const [fechaIncompleta, setFechaIncompleta] = useState(false)
+    const [mostrarErrorFecha, setMostrarErrorFecha] = useState(false)
+    const errorFecha = validarFechaNacimiento(fechaNacimiento, fechaIncompleta)
 
     useEffect(() => {
         let activo = true
@@ -57,6 +66,8 @@ export function MisHijosPage() {
         setIndiceEditando(indice)
         setNombre(hijo.nombre)
         setFechaNacimiento(hijo.fechaNacimientoSolicitada ?? hijo.fechaNacimiento)
+        setFechaIncompleta(false)
+        setMostrarErrorFecha(false)
         setError('')
         setMensaje('')
     }
@@ -65,6 +76,11 @@ export function MisHijosPage() {
         e.preventDefault()
 
         if (!participante || guardando) return
+
+        if (errorFecha) {
+            setMostrarErrorFecha(true)
+            return
+        }
 
         setError('')
         setMensaje('')
@@ -99,6 +115,8 @@ export function MisHijosPage() {
             setParticipante(actualizado)
             setNombre('')
             setFechaNacimiento('')
+            setFechaIncompleta(false)
+            setMostrarErrorFecha(false)
             setIndiceEditando(null)
         } catch (err) {
             setError(
@@ -115,36 +133,29 @@ export function MisHijosPage() {
         <section className="mx-auto flex max-w-4xl flex-col gap-6">
             <Link
                 to="/"
-                className="flex w-fit items-center gap-2 text-sm font-semibold text-[#168F87]"
+                className="flex w-fit items-center gap-2 text-body font-semibold text-tinta"
             >
                 <ArrowLeft size={18} />
                 Volver al inicio
             </Link>
 
-            <div className="rounded-3xl bg-[#EAF7F5] p-7">
-                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FCE9E3] text-[#D77962]">
-                    <Cake size={26} />
-                </div>
-
-                <h1 className="text-3xl font-bold text-[#293D3A]">
-                    Mis hijos
-                </h1>
-
-                <p className="mt-2 text-[#485B58]">
-                    Consultá los cumpleaños de tus hijos registrados en nuestra rueda.
-                </p>
-            </div>
+            <EncabezadoPagina
+                color="mostaza"
+                etiqueta="Pequeñas grandes alegrías"
+                titulo="Mis hijos"
+                descripcion="Consultá los cumpleaños de tus hijos registrados en nuestra rueda."
+            />
 
             {cargando && <p>Cargando información...</p>}
 
             {error && (
-                <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-700">
+                <p role="alert" className="rounded-xl bg-error-bg p-3 text-error">
                     {error}
                 </p>
             )}
 
             {mensaje && (
-                <p role="status" className="rounded-xl bg-[#EAF7F5] p-3 text-[#168F87]">
+                <p role="status" className="rounded-xl bg-confeti-turquesa/25 p-3 text-tinta">
                     {mensaje}
                 </p>
             )}
@@ -156,22 +167,22 @@ export function MisHijosPage() {
                             participante.hijos.map((hijo, indice) => (
                                 <article
                                     key={`${hijo.nombre}-${indice}`}
-                                    className="rounded-2xl border border-[#E8E6DF] bg-white p-6 shadow-sm"
+                                    className="rounded-2xl border border-borde bg-white p-6 shadow-sutil"
                                 >
-                                    <Cake className="mb-3 text-[#D77962]" size={25} />
+                                    <Cake className="mb-3 text-tinta" size={25} />
 
-                                    <h2 className="text-xl font-bold text-[#293D3A]">
+                                    <h2 className="text-h3 font-bold text-tinta">
                                         {hijo.nombre}
                                     </h2>
 
-                                    <p className="mt-2 text-[#6B716F]">
+                                    <p className="mt-2 text-texto-suave">
                                         Fecha de nacimiento:{' '}
                                         {hijo.fechaNacimiento
                                             ? hijo.fechaNacimiento.split('-').reverse().join('/')
                                             : 'Sin registrar'}
                                     </p>
                                     {hijo.fechaNacimientoSolicitada && (
-                                        <p className="mt-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
+                                        <p className="mt-2 rounded-xl bg-pendiente-bg p-3 text-body text-pendiente">
                                             Cambio solicitado:{' '}
                                             {hijo.fechaNacimientoSolicitada.split('-').reverse().join('/')}
                                             {' · Pendiente de aprobación'}
@@ -180,33 +191,33 @@ export function MisHijosPage() {
                                     <button
                                         type="button"
                                         onClick={() => editarHijo(indice)}
-                                        className="mt-4 rounded-xl border border-[#168F87] px-4 py-2 font-semibold text-[#168F87] hover:bg-[#EAF7F5]"
+                                        className="mt-4 rounded-xl border border-tinta px-4 py-2 font-semibold text-tinta hover:bg-confeti-turquesa/15"
                                     >
                                         Editar
                                     </button>
                                 </article>
                             ))
                         ) : (
-                            <p className="text-[#6B716F]">
+                            <p className="text-texto-suave">
                                 Todavía no tenés hijos registrados.
                             </p>
                         )}
                     </div>
 
-                    <div className="rounded-2xl border border-[#E8E6DF] bg-white p-6 shadow-sm">
+                    <div className="rounded-2xl border border-borde bg-white p-6 shadow-sutil">
                         <div className="mb-5 flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#E4F5F4] text-[#168F87]">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-confeti-turquesa/25 text-tinta">
                 <Plus size={23} />
               </span>
 
-                            <h2 className="text-xl font-bold text-[#293D3A]">
+                            <h2 className="text-h3 font-bold text-tinta">
                                 {indiceEditando !== null ? 'Solicitar cambio de cumpleaños' : 'Agregar un hijo'}
                             </h2>
                         </div>
 
                         <form onSubmit={registrarHijo} className="flex flex-col gap-4">
                             {indiceEditando === null ? (
-                                <label className="flex flex-col gap-2 font-medium text-[#293D3A]">
+                                <label className="flex flex-col gap-2 font-medium text-tinta">
                                     Nombre del hijo
                                     <input
                                         type="text"
@@ -215,35 +226,48 @@ export function MisHijosPage() {
                                         value={nombre}
                                         onChange={(e) => setNombre(e.target.value)}
                                         placeholder="Ej.: Martina"
-                                        className="rounded-xl border border-[#DADFD9] p-3 outline-none focus:border-[#168F87]"
+                                        className="rounded-xl border border-borde-control p-3 outline-none focus:border-tinta"
                                     />
                                 </label>
                                 ) : (
-                                    <p className="font-semibold text-[#293D3A]">
+                                    <p className="font-semibold text-tinta">
                                         {participante.hijos[indiceEditando]?.nombre}
                                     </p>
                                 )}
 
-                            <label className="flex flex-col gap-2 font-medium text-[#293D3A]">
+                            <label className="flex flex-col gap-2 font-medium text-tinta">
                                 Fecha de nacimiento
                                 <input
                                     type="date"
                                     required
                                     value={fechaNacimiento}
-                                    max={new Date().toLocaleDateString('en-CA')}
-                                    onChange={(e) => setFechaNacimiento(e.target.value)}
-                                    className="rounded-xl border border-[#DADFD9] p-3 outline-none focus:border-[#168F87]"
+                                    min={fechaMinimaNacimiento()}
+                                    max={fechaMaximaNacimiento()}
+                                    onChange={(e) => {
+                                        setFechaNacimiento(e.target.value)
+                                        setFechaIncompleta(e.target.validity.badInput)
+                                    }}
+                                    onBlur={() => setMostrarErrorFecha(true)}
+                                    aria-invalid={mostrarErrorFecha && errorFecha !== null}
+                                    aria-describedby="error-fecha-hijo"
+                                    className="rounded-xl border border-borde-control p-3 outline-none focus:border-tinta aria-[invalid=true]:border-error"
                                 />
+                                <span
+                                    id="error-fecha-hijo"
+                                    role="alert"
+                                    className="text-body font-normal text-error"
+                                >
+                                    {mostrarErrorFecha ? errorFecha : null}
+                                </span>
                             </label>
 
                             <button
                                 type="submit"
                                 disabled={
                                     guardando ||
-                                    (indiceEditando === null && !nombre.trim()) ||
-                                    !fechaNacimiento
+                                    (indiceEditando === null && !nombre.trim())
                                 }
-                                className="flex w-fit items-center gap-2 rounded-xl bg-[#168F87] px-5 py-3 font-semibold text-white transition-colors hover:bg-[#11766F] disabled:cursor-not-allowed disabled:opacity-50"
+                                className="flex w-fit items-center gap-2 rounded-xl bg-tinta px-5 py-3 font-semibold text-white transition-colors hover:bg-tinta-hover disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 <Plus size={18} />
                                 {guardando

@@ -12,6 +12,7 @@ import {
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { cerrarSesion } from '../services/auth'
 import { LogoRueda } from '../components/marca/LogoRueda'
+import { BotonSubir } from '../components/ui'
 
 const secciones: { a: string; etiqueta: string; Icono: LucideIcon }[] = [
   { a: '/', etiqueta: 'Inicio', Icono: House },
@@ -37,7 +38,7 @@ export function AppLayout() {
 
   return (
       <div className="min-h-dvh md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
-        <aside className="hidden border-r border-borde bg-superficie px-5 py-7 md:flex md:flex-col md:gap-8">
+        <aside className="hidden border-r border-borde bg-superficie px-5 py-7 md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:gap-8 md:overflow-y-auto">
           <LogoRueda />
 
           <nav aria-label="Principal" className="flex flex-col gap-1">
@@ -60,11 +61,11 @@ export function AppLayout() {
             ))}
           </nav>
 
-          {/* Cerrar sesión en escritorio */}
+          {/* Cerrar sesión en escritorio: la barra queda fija, así el botón siempre está a la vista */}
           <button
               type="button"
               onClick={salir}
-              className="mt-auto flex min-h-11 items-center gap-3 rounded-full px-4 font-semibold text-tinta hover:bg-tinta/5"
+              className="mt-auto flex min-h-11 items-center gap-3 rounded-full border border-borde px-4 font-semibold text-tinta hover:bg-tinta/5"
           >
             <LogOut size={20} aria-hidden />
             Cerrar sesión
@@ -91,9 +92,11 @@ export function AppLayout() {
             <Outlet />
           </main>
 
+          <BotonSubir />
+
           <nav
               aria-label="Principal"
-              className="fixed inset-x-0 bottom-0 grid grid-cols-6 border-t border-borde bg-superficie px-2 pb-4 pt-2 md:hidden"
+              className="fixed inset-x-0 bottom-0 grid grid-cols-6 border-t border-borde bg-superficie px-1 pb-4 pt-2 md:hidden"
           >
             {secciones.map(({ a, etiqueta, Icono }) => (
                 <NavLink
@@ -101,7 +104,7 @@ export function AppLayout() {
                     to={a}
                     end={a === '/'}
                     className={({ isActive }) =>
-                        `flex min-h-12 flex-col items-center justify-center gap-0.5 text-caption ${
+                        `flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 text-caption max-[374px]:text-[0.6875rem] max-[374px]:tracking-tight ${
                             isActive
                                 ? 'font-extrabold text-tinta'
                                 : 'font-semibold text-texto-suave'
