@@ -11,6 +11,7 @@ import {
   UserRound,
 } from 'lucide-react'
 import { LogoRueda } from '../../../components/marca/LogoRueda'
+import { PrimerosPasos } from '../components/PrimerosPasos'
 
 export function InicioPage() {
   const navigate = useNavigate()
@@ -124,6 +125,9 @@ export function InicioPage() {
             </div>
           </div>
         </section>
+
+        {/* Guía para quien recién llega: desaparece cuando completa todo */}
+        <PrimerosPasos />
 
         {/* Secciones principales */}
         <section>
