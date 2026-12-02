@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { LogOut, Mail, ShieldCheck, UserRound } from 'lucide-react'
-import { Card, Boton } from '../../../components/ui'
+import { Boton, Card, EncabezadoPagina } from '../../../components/ui'
 import {
   obtenerUsuarioActual,
   cerrarSesion,
@@ -75,17 +75,12 @@ export function PerfilPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <header className="rounded-panel border border-borde bg-superficie p-5 md:p-7">
-        <div className="flex items-center gap-4">
-          <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-confeti-coral text-tinta">
-            <UserRound size={28} aria-hidden />
-          </span>
-          <div>
-            <h1 className="text-h1 font-extrabold">Mi perfil</h1>
-            <p className="mt-1 text-texto-suave">Tus datos y opciones de cuenta.</p>
-          </div>
-        </div>
-      </header>
+      <EncabezadoPagina
+        color="coral"
+        etiqueta="Tu cuenta"
+        titulo="Mi perfil"
+        descripcion="Tus datos y opciones de cuenta."
+      />
 
       <Card elevada className="flex flex-col gap-5">
         <div className="flex items-center gap-3">
@@ -171,7 +166,7 @@ export function PerfilPage() {
                 Copiar código
               </Boton>
 
-              <p className="text-sm text-texto-suave">
+              <p className="text-body text-texto-suave">
                 Compartí este código con la persona invitada.
                 Tiene una validez de 7 días.
               </p>

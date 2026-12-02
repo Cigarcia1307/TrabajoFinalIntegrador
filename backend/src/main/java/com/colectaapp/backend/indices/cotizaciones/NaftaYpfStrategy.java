@@ -4,6 +4,8 @@ import com.colectaapp.backend.indices.Indice;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 import java.io.BufferedReader;
@@ -21,6 +23,11 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Nafta súper YPF: fuente AUTOMÁTICA, datos abiertos oficiales.
@@ -39,12 +46,21 @@ import java.util.Locale;
  *
  * Si la URL no está configurada o la descarga falla, usa el último precio cargado
  * por un administrador.
+ *
+ * La descarga del CSV es pesada (puede tardar minutos), así que NUNCA se hace mientras
+ * alguien espera una respuesta: se hace en segundo plano al arrancar y cada vez que vence
+ * la caché. Mientras tanto, la consulta responde al instante con el último valor conocido
+ * (o con el precio cargado a mano si todavía no hay ninguno).
  */
 @Component
 public class NaftaYpfStrategy implements CotizacionStrategy {
 
     private static final Logger log = LoggerFactory.getLogger(NaftaYpfStrategy.class);
     private static final Duration CACHE = Duration.ofHours(6);
+    /** Si la descarga falla, se reintenta recién después de este tiempo. */
+    private static final Duration REINTENTO = Duration.ofMinutes(30);
+    /** Tope para una descarga: si se cuelga, se libera para poder reintentar. */
+    private static final long LIMITE_DESCARGA_MINUTOS = 5;
     /** Precios informados hasta estos días antes del más reciente cuentan como actualizados. */
     static final int DIAS_VIGENCIA = 30;
 
@@ -56,8 +72,15 @@ public class NaftaYpfStrategy implements CotizacionStrategy {
             .connectTimeout(Duration.ofSeconds(15))
             .build();
 
-    private Cotizacion enCache;
-    private Instant vencimientoCache = Instant.EPOCH;
+    private final ExecutorService segundoPlano = Executors.newCachedThreadPool(tarea -> {
+        Thread hilo = new Thread(tarea, "nafta-ypf-descarga");
+        hilo.setDaemon(true);
+        return hilo;
+    });
+    private final AtomicBoolean descargando = new AtomicBoolean(false);
+
+    private volatile Cotizacion enCache;
+    private volatile Instant vencimientoCache = Instant.EPOCH;
 
     public NaftaYpfStrategy(
             CotizacionCargadaService cargadas,
@@ -73,24 +96,53 @@ public class NaftaYpfStrategy implements CotizacionStrategy {
         return Indice.NAFTA_YPF;
     }
 
+    /** Al arrancar la aplicación ya empieza a bajar el CSV, así el primer usuario no espera. */
+    @EventListener(ApplicationReadyEvent.class)
+    public void precargar() {
+        actualizarEnSegundoPlano();
+    }
+
     @Override
-    public synchronized Cotizacion obtenerCotizacionActual() {
-        if (enCache != null && Instant.now().isBefore(vencimientoCache)) {
-            return enCache;
-        }
-        if (url == null || url.isBlank()) {
+    public Cotizacion obtenerCotizacionActual() {
+        if (!hayUrl()) {
             log.info("app.cotizaciones.nafta-csv-url no está configurada: se usa el precio cargado a mano");
             return cargadas.ultimaObligatoria(getIndice());
         }
-        try {
-            Cotizacion cotizacion = descargarYCalcular();
-            enCache = cotizacion;
-            vencimientoCache = Instant.now().plus(CACHE);
-            return cotizacion;
-        } catch (Exception e) {
-            log.warn("No se pudo obtener la nafta desde datos abiertos: {}", e.getMessage());
-            return cargadas.ultimaObligatoria(getIndice());
+        Cotizacion conocida = enCache;
+        if (conocida == null || Instant.now().isAfter(vencimientoCache)) {
+            actualizarEnSegundoPlano();
         }
+        // Responde ya: el último valor descargado, o el cargado a mano si todavía no hay ninguno.
+        return conocida != null ? conocida : cargadas.ultimaObligatoria(getIndice());
+    }
+
+    /** Lanza la descarga si no hay otra en curso. No bloquea a quien la llama. */
+    void actualizarEnSegundoPlano() {
+        if (!hayUrl() || !descargando.compareAndSet(false, true)) {
+            return;
+        }
+        CompletableFuture.supplyAsync(() -> {
+                    try {
+                        return descargarYCalcular();
+                    } catch (Exception e) {
+                        throw new IllegalStateException(e.getMessage(), e);
+                    }
+                }, segundoPlano)
+                .orTimeout(LIMITE_DESCARGA_MINUTOS, TimeUnit.MINUTES)
+                .whenComplete((cotizacion, error) -> {
+                    if (error == null) {
+                        enCache = cotizacion;
+                        vencimientoCache = Instant.now().plus(CACHE);
+                    } else {
+                        log.warn("No se pudo obtener la nafta desde datos abiertos: {}", error.getMessage());
+                        vencimientoCache = Instant.now().plus(REINTENTO);
+                    }
+                    descargando.set(false);
+                });
+    }
+
+    private boolean hayUrl() {
+        return url != null && !url.isBlank();
     }
 
     private Cotizacion descargarYCalcular() throws Exception {

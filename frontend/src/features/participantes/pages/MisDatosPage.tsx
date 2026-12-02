@@ -7,7 +7,6 @@ import {
     CheckCircle2,
     Pencil,
     Save,
-    UserRound,
     Wallet,
     X,
 } from 'lucide-react'
@@ -17,6 +16,7 @@ import {
     actualizarParticipante,
 } from '../../../services/participantes'
 import type { Participante } from '../../../types/api'
+import { EncabezadoPagina } from '../../../components/ui'
 
 export function MisDatosPage() {
     const [participante, setParticipante] = useState<Participante | null>(null)
@@ -134,31 +134,23 @@ export function MisDatosPage() {
         <section className="mx-auto flex max-w-4xl flex-col gap-6">
             <Link
                 to="/"
-                className="flex w-fit items-center gap-2 text-sm font-semibold text-[#168F87]"
+                className="flex w-fit items-center gap-2 text-body font-semibold text-tinta"
             >
                 <ArrowLeft size={18} />
                 Volver al inicio
             </Link>
 
-            <div className="rounded-3xl bg-[#EAF7F5] p-7">
-                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-[#168F87]">
-                    <UserRound size={26} />
-                </div>
-
-                <h1 className="text-3xl font-bold text-[#293D3A]">
-                    Mis datos
-                </h1>
-
-                <p className="mt-2 text-[#485B58]">
-                    Consultá tus datos personales y mantené actualizada
-                    tu información de contacto y cobro.
-                </p>
-            </div>
+            <EncabezadoPagina
+                color="cielo"
+                etiqueta="Tu información"
+                titulo="Mis datos"
+                descripcion="Consultá tus datos personales y mantené actualizada tu información de contacto y cobro."
+            />
 
             {cargando && <p>Cargando tus datos...</p>}
 
             {error && (
-                <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-700">
+                <p role="alert" className="rounded-xl bg-error-bg p-4 text-error">
                     {error}
                 </p>
             )}
@@ -166,7 +158,7 @@ export function MisDatosPage() {
             {mensaje && (
                 <div
                     role="status"
-                    className="flex items-center gap-3 rounded-xl border border-[#CDE9E5] bg-[#EAF7F5] p-4 text-[#168F87]"
+                    className="flex items-center gap-3 rounded-xl border border-borde bg-confeti-turquesa/25 p-4 text-tinta"
                 >
                     <CheckCircle2 size={22} />
                     <p className="font-semibold">{mensaje}</p>
@@ -175,43 +167,43 @@ export function MisDatosPage() {
 
             {!cargando && participante && (
                 <>
-                    <div className="rounded-2xl border border-[#E8E6DF] bg-white p-6 shadow-sm">
-                        <h2 className="mb-5 text-xl font-bold text-[#293D3A]">
+                    <div className="rounded-2xl border border-borde bg-white p-6 shadow-sutil">
+                        <h2 className="mb-5 text-h3 font-bold text-tinta">
                             Información personal
                         </h2>
 
                         <div className="grid gap-5 sm:grid-cols-2">
                             <div>
-                                <p className="text-sm text-[#6B716F]">Nombre</p>
-                                <p className="mt-1 font-semibold text-[#293D3A]">
+                                <p className="text-body text-texto-suave">Nombre</p>
+                                <p className="mt-1 font-semibold text-tinta">
                                     {participante.nombre}
                                 </p>
                             </div>
 
                             <div>
-                                <p className="text-sm text-[#6B716F]">Apellido</p>
-                                <p className="mt-1 font-semibold text-[#293D3A]">
+                                <p className="text-body text-texto-suave">Apellido</p>
+                                <p className="mt-1 font-semibold text-tinta">
                                     {participante.apellido}
                                 </p>
                             </div>
 
                             <div className="sm:col-span-2">
-                                <p className="text-sm text-[#6B716F]">
+                                <p className="text-body text-texto-suave">
                                     Correo electrónico
                                 </p>
-                                <p className="mt-1 break-all font-semibold text-[#293D3A]">
+                                <p className="mt-1 break-all font-semibold text-tinta">
                                     {participante.email}
                                 </p>
                             </div>
                         </div>
                     </div>
 
-                    <div className="rounded-2xl border border-[#E8E6DF] bg-white p-6 shadow-sm">
+                    <div className="rounded-2xl border border-borde bg-white p-6 shadow-sutil">
                         <div className="mb-5 flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#FFF4D5] text-[#C48C25]">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-confeti-mostaza/30 text-pendiente">
                 <Wallet size={23} />
               </span>
-                            <h2 className="text-xl font-bold text-[#293D3A]">
+                            <h2 className="text-h3 font-bold text-tinta">
                                 Contacto y datos de cobro
                             </h2>
                         </div>
@@ -219,15 +211,15 @@ export function MisDatosPage() {
                         {!editando ? (
                             <div className="flex flex-col gap-5">
                                 <div>
-                                    <p className="text-sm text-[#6B716F]">Teléfono</p>
-                                    <p className="mt-1 font-semibold text-[#293D3A]">
+                                    <p className="text-body text-texto-suave">Teléfono</p>
+                                    <p className="mt-1 font-semibold text-tinta">
                                         {participante.telefono || 'Sin registrar'}
                                     </p>
                                 </div>
 
                                 <div>
-                                    <p className="text-sm text-[#6B716F]">CBU o alias</p>
-                                    <p className="mt-1 break-all font-semibold text-[#293D3A]">
+                                    <p className="text-body text-texto-suave">CBU o alias</p>
+                                    <p className="mt-1 break-all font-semibold text-tinta">
                                         {participante.cbuAlias || 'Sin registrar'}
                                     </p>
                                 </div>
@@ -235,7 +227,7 @@ export function MisDatosPage() {
                                 <button
                                     type="button"
                                     onClick={iniciarEdicion}
-                                    className="flex w-fit items-center gap-2 rounded-xl bg-[#168F87] px-5 py-3 font-semibold text-white hover:bg-[#11766F]"
+                                    className="flex w-fit items-center gap-2 rounded-xl bg-tinta px-5 py-3 font-semibold text-white hover:bg-tinta-hover"
                                 >
                                     <Pencil size={18} />
                                     Editar datos
@@ -246,7 +238,7 @@ export function MisDatosPage() {
                                 onSubmit={solicitarConfirmacion}
                                 className="flex flex-col gap-5"
                             >
-                                <label className="flex flex-col gap-2 font-medium text-[#293D3A]">
+                                <label className="flex flex-col gap-2 font-medium text-tinta">
                                     Teléfono
                                     <input
                                         type="tel"
@@ -255,11 +247,11 @@ export function MisDatosPage() {
                                         placeholder="Ej.: 3511234567"
                                         maxLength={30}
                                         disabled={guardando}
-                                        className="rounded-xl border border-[#DADFD9] p-3 outline-none focus:border-[#168F87]"
+                                        className="rounded-xl border border-borde-control p-3 outline-none focus:border-tinta"
                                     />
                                 </label>
 
-                                <label className="flex flex-col gap-2 font-medium text-[#293D3A]">
+                                <label className="flex flex-col gap-2 font-medium text-tinta">
                                     CBU o alias
                                     <input
                                         type="text"
@@ -268,11 +260,11 @@ export function MisDatosPage() {
                                         placeholder="Ej.: mi.alias.banco"
                                         maxLength={100}
                                         disabled={guardando}
-                                        className="rounded-xl border border-[#DADFD9] p-3 outline-none focus:border-[#168F87]"
+                                        className="rounded-xl border border-borde-control p-3 outline-none focus:border-tinta"
                                     />
                                 </label>
 
-                                <p className="text-sm text-[#6B716F]">
+                                <p className="text-body text-texto-suave">
                                     Estos datos se utilizan para comunicarnos con vos
                                     y realizar transferencias cuando te corresponda
                                     recibir una colecta.
@@ -282,7 +274,7 @@ export function MisDatosPage() {
                                     <button
                                         type="submit"
                                         disabled={!hayCambios || guardando}
-                                        className="flex items-center gap-2 rounded-xl bg-[#168F87] px-5 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                                        className="flex items-center gap-2 rounded-xl bg-tinta px-5 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
                                     >
                                         <Save size={18} />
                                         Guardar cambios
@@ -292,7 +284,7 @@ export function MisDatosPage() {
                                         type="button"
                                         onClick={cancelarEdicion}
                                         disabled={guardando}
-                                        className="flex items-center gap-2 rounded-xl border border-[#DADFD9] px-5 py-3 font-semibold text-[#485B58]"
+                                        className="flex items-center gap-2 rounded-xl border border-borde-control px-5 py-3 font-semibold text-tinta"
                                     >
                                         <X size={18} />
                                         Cancelar
@@ -313,30 +305,30 @@ export function MisDatosPage() {
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby="confirmar-datos-titulo"
-                        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+                        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-elevado"
                     >
                         <h2
                             id="confirmar-datos-titulo"
-                            className="mb-3 text-xl font-bold text-[#293D3A]"
+                            className="mb-3 text-h3 font-bold text-tinta"
                         >
                             ¿Confirmás estos cambios?
                         </h2>
 
-                        <p className="mb-5 text-sm text-[#6B716F]">
+                        <p className="mb-5 text-body text-texto-suave">
                             Revisá los datos antes de guardarlos.
                         </p>
 
-                        <div className="mb-6 flex flex-col gap-3 rounded-xl bg-[#F7F8F6] p-4">
+                        <div className="mb-6 flex flex-col gap-3 rounded-xl bg-crema p-4">
                             <div>
-                                <p className="text-sm text-[#6B716F]">Teléfono</p>
-                                <p className="font-semibold text-[#293D3A]">
+                                <p className="text-body text-texto-suave">Teléfono</p>
+                                <p className="font-semibold text-tinta">
                                     {telefono.trim() || 'Sin registrar'}
                                 </p>
                             </div>
 
                             <div>
-                                <p className="text-sm text-[#6B716F]">CBU o alias</p>
-                                <p className="break-all font-semibold text-[#293D3A]">
+                                <p className="text-body text-texto-suave">CBU o alias</p>
+                                <p className="break-all font-semibold text-tinta">
                                     {cbuAlias.trim() || 'Sin registrar'}
                                 </p>
                             </div>
@@ -347,7 +339,7 @@ export function MisDatosPage() {
                                 type="button"
                                 onClick={() => void confirmarGuardado()}
                                 disabled={guardando}
-                                className="rounded-xl bg-[#168F87] px-5 py-3 font-semibold text-white disabled:opacity-50"
+                                className="rounded-xl bg-tinta px-5 py-3 font-semibold text-white disabled:opacity-50"
                             >
                                 {guardando ? 'Guardando...' : 'Sí, confirmar'}
                             </button>
@@ -356,7 +348,7 @@ export function MisDatosPage() {
                                 type="button"
                                 onClick={() => setConfirmando(false)}
                                 disabled={guardando}
-                                className="rounded-xl border border-[#DADFD9] px-5 py-3 font-semibold text-[#485B58]"
+                                className="rounded-xl border border-borde-control px-5 py-3 font-semibold text-tinta"
                             >
                                 Volver a editar
                             </button>

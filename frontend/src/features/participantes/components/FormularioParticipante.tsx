@@ -8,17 +8,24 @@ import {
     actualizarParticipante as guardarEdicionParticipante
 } from '../../../services/participantes'
 import type { Participante } from '../../../types/api'
+import {
+    fechaMaximaNacimiento,
+    fechaMinimaNacimiento,
+    validarFechaNacimiento
+} from '../../../lib/fechaNacimiento'
 
 interface HijoFormulario {
     id: number
     nombre: string
     fechaNacimiento: string
+    fechaIncompleta?: boolean
+    fechaRevisada?: boolean
 }
 
 const estiloInput =
-    'mt-1 block w-full rounded-xl border border-gray-300 bg-white px-4 py-3 outline-none transition-colors focus:border-tinta focus:ring-2 focus:ring-tinta/10'
+    'mt-1 block w-full rounded-xl border border-borde bg-white px-4 py-3 outline-none transition-colors focus:border-tinta focus:ring-2 focus:ring-tinta/10'
 
-const estiloLabel = 'block text-sm font-medium text-gray-700'
+const estiloLabel = 'block text-body font-medium text-tinta'
 
 export function FormularioParticipante({
                                            participante
@@ -73,6 +80,24 @@ export function FormularioParticipante({
         setHijoAbierto(siguienteId)
     }
 
+    const actualizarFechaHijo = (
+        id: number,
+        valor: string,
+        incompleta: boolean
+    ) => {
+        setHijos(hijos.map(hijo =>
+            hijo.id === id
+                ? { ...hijo, fechaNacimiento: valor, fechaIncompleta: incompleta }
+                : hijo
+        ))
+    }
+
+    const marcarFechaRevisada = (id: number) => {
+        setHijos(hijos.map(hijo =>
+            hijo.id === id ? { ...hijo, fechaRevisada: true } : hijo
+        ))
+    }
+
     const actualizarHijo = (
         id: number,
         campo: 'nombre' | 'fechaNacimiento',
@@ -103,7 +128,9 @@ export function FormularioParticipante({
         setError('')
 
         const hijoIncompleto = hijos.find(
-            hijo => !hijo.nombre.trim() || !hijo.fechaNacimiento
+            hijo =>
+                !hijo.nombre.trim() ||
+                (!hijo.fechaNacimiento && !hijo.fechaIncompleta)
         )
 
         if (hijoIncompleto) {
@@ -111,6 +138,17 @@ export function FormularioParticipante({
             setError(
                 'Completá el nombre y la fecha de nacimiento de cada hijo.'
             )
+            return
+        }
+
+        const hijoConFechaInvalida = hijos.find(hijo =>
+            validarFechaNacimiento(hijo.fechaNacimiento, hijo.fechaIncompleta)
+        )
+
+        if (hijoConFechaInvalida) {
+            setHijoAbierto(hijoConFechaInvalida.id)
+            setHijos(hijos.map(hijo => ({ ...hijo, fechaRevisada: true })))
+            setError('Revisá la fecha de nacimiento de cada hijo.')
             return
         }
 
@@ -163,13 +201,13 @@ export function FormularioParticipante({
     return (
         <Card className="mx-auto max-w-3xl">
             <div className="mb-8">
-                <h2 className="text-2xl font-bold text-tinta">
+                <h2 className="text-h2 font-bold text-tinta">
                     {participante
                         ? 'Editar participante'
                         : 'Alta de participante'}
                 </h2>
 
-                <p className="mt-2 text-sm text-gray-500">
+                <p className="mt-2 text-body text-texto-suave">
                     {participante
                         ? 'Modificá los datos y beneficiarios.'
                         : 'Completá tus datos y agregá los hijos que correspondan.'}
@@ -181,7 +219,7 @@ export function FormularioParticipante({
                 onSubmit={guardarParticipante}
             >
                 <section className="space-y-5">
-                    <h3 className="border-b pb-3 text-lg font-semibold">
+                    <h3 className="border-b pb-3 text-lead font-semibold">
                         Datos del participante
                     </h3>
 
@@ -292,11 +330,11 @@ export function FormularioParticipante({
 
                 <section className="space-y-4">
                     <div className="flex items-center justify-between border-b pb-3">
-                        <h3 className="text-lg font-semibold">
+                        <h3 className="text-lead font-semibold">
                             Hijos / beneficiarios
                         </h3>
 
-                        <span className="text-sm text-gray-500">
+                        <span className="text-body text-texto-suave">
                             {hijos.length} hijo(s) agregado(s)
                         </span>
                     </div>
@@ -304,7 +342,7 @@ export function FormularioParticipante({
                     {hijos.map((hijo, index) => (
                         <div
                             key={hijo.id}
-                            className="overflow-hidden rounded-2xl border border-gray-200 transition-colors duration-200 hover:border-tinta/40"
+                            className="overflow-hidden rounded-2xl border border-borde transition-colors duration-200 hover:border-tinta/40"
                         >
                             <button
                                 type="button"
@@ -315,14 +353,14 @@ export function FormularioParticipante({
                                             : hijo.id
                                     )
                                 }
-                                className="flex w-full items-center justify-between bg-[#FFF9EF] px-5 py-4 text-left font-semibold transition-colors duration-200 hover:bg-[#EDE8DE]"
+                                className="flex w-full items-center justify-between bg-crema px-5 py-4 text-left font-semibold transition-colors duration-200 hover:bg-tinta/5"
                                 aria-expanded={hijoAbierto === hijo.id}
                                 aria-controls={`contenido-hijo-${hijo.id}`}
                             >
                                 <span>
                                     Hijo/a {index + 1}
                                     {hijo.nombre && (
-                                        <span className="ml-2 font-normal text-gray-500">
+                                        <span className="ml-2 font-normal text-texto-suave">
                                             — {hijo.nombre}
                                         </span>
                                     )}
@@ -336,7 +374,7 @@ export function FormularioParticipante({
                             <div
                                 id={`contenido-hijo-${hijo.id}`}
                                 hidden={hijoAbierto !== hijo.id}
-                                className="space-y-4 border-t border-gray-100 px-5 py-5"
+                                className="space-y-4 border-t border-borde px-5 py-5"
                             >
                                 <div>
                                     <label
@@ -373,17 +411,34 @@ export function FormularioParticipante({
                                     <input
                                         id={`fechaHijo-${hijo.id}`}
                                         type="date"
-                                        className={estiloInput}
+                                        className={`${estiloInput} aria-[invalid=true]:border-error`}
                                         value={hijo.fechaNacimiento}
+                                        min={fechaMinimaNacimiento()}
+                                        max={fechaMaximaNacimiento()}
                                         onChange={(e) =>
-                                            actualizarHijo(
+                                            actualizarFechaHijo(
                                                 hijo.id,
-                                                'fechaNacimiento',
-                                                e.target.value
+                                                e.target.value,
+                                                e.target.validity.badInput
                                             )
                                         }
+                                        onBlur={() => marcarFechaRevisada(hijo.id)}
+                                        aria-invalid={
+                                            hijo.fechaRevisada &&
+                                            validarFechaNacimiento(hijo.fechaNacimiento, hijo.fechaIncompleta) !== null
+                                        }
+                                        aria-describedby={`errorFechaHijo-${hijo.id}`}
                                         required
                                     />
+                                    <p
+                                        id={`errorFechaHijo-${hijo.id}`}
+                                        role="alert"
+                                        className="mt-1 text-body text-error"
+                                    >
+                                        {hijo.fechaRevisada
+                                            ? validarFechaNacimiento(hijo.fechaNacimiento, hijo.fechaIncompleta)
+                                            : null}
+                                    </p>
                                 </div>
 
                                 {hijos.length > 1 && (
@@ -392,7 +447,7 @@ export function FormularioParticipante({
                                         onClick={() =>
                                             eliminarHijo(hijo.id)
                                         }
-                                        className="text-sm font-medium text-red-600 hover:underline"
+                                        className="text-body font-medium text-error hover:underline"
                                     >
                                         Eliminar hijo/a
                                     </button>
@@ -413,7 +468,7 @@ export function FormularioParticipante({
                 {mensaje && (
                     <p
                         role="status"
-                        className="rounded-xl bg-green-50 p-4 text-sm text-green-800"
+                        className="rounded-xl bg-pagado-bg p-4 text-body text-pagado"
                     >
                         {mensaje}
                     </p>
@@ -422,7 +477,7 @@ export function FormularioParticipante({
                 {error && (
                     <p
                         role="alert"
-                        className="rounded-xl bg-red-50 p-4 text-sm text-red-700"
+                        className="rounded-xl bg-error-bg p-4 text-body text-error"
                     >
                         {error}
                     </p>

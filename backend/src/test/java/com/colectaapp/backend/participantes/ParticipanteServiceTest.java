@@ -207,6 +207,51 @@ class ParticipanteServiceTest {
         verify(repository, never()).save(any(Participante.class));
     }
 
+    @Test
+    void noSePuedeAgregarBeneficiarioConFechaFutura() {
+        Beneficiario beneficiario = new Beneficiario("Hijo", LocalDate.now().plusDays(1));
+
+        assertThatThrownBy(() -> service.agregarBeneficiario(CARLOS_ID, beneficiario, CARLOS_EMAIL))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(error -> assertThat(estado(error)).isEqualTo(HttpStatus.BAD_REQUEST.value()));
+
+        verify(repository, never()).save(any(Participante.class));
+    }
+
+    @Test
+    void noSePuedeAgregarBeneficiarioConFechaImposible() {
+        Beneficiario beneficiario = new Beneficiario("Hijo", LocalDate.of(2, 5, 10));
+
+        assertThatThrownBy(() -> service.agregarBeneficiario(CARLOS_ID, beneficiario, CARLOS_EMAIL))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(error -> assertThat(estado(error)).isEqualTo(HttpStatus.BAD_REQUEST.value()));
+
+        verify(repository, never()).save(any(Participante.class));
+    }
+
+    @Test
+    void seAceptaBeneficiarioQueCumpleJustoLaEdadMaxima() {
+        LocalDate limite = LocalDate.now().minusYears(ParticipanteService.EDAD_MAXIMA_BENEFICIARIO);
+        Beneficiario beneficiario = new Beneficiario("Hijo", limite);
+
+        Participante actualizado = service.agregarBeneficiario(CARLOS_ID, beneficiario, CARLOS_EMAIL);
+
+        assertThat(actualizado.getHijos()).containsExactly(beneficiario);
+    }
+
+    @Test
+    void noSePuedeSolicitarCambioAFechaImposible() {
+        carlos.getHijos().add(new Beneficiario("Hijo", LocalDate.of(2018, 4, 12)));
+
+        assertThatThrownBy(() -> service.solicitarCambioFecha(
+                CARLOS_ID, 0, LocalDate.of(2, 4, 12), CARLOS_EMAIL))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(error -> assertThat(estado(error)).isEqualTo(HttpStatus.BAD_REQUEST.value()));
+
+        assertThat(carlos.getHijos().get(0).getFechaNacimientoSolicitada()).isNull();
+        verify(repository, never()).save(any(Participante.class));
+    }
+
     private static Participante participante(String id, String email, Rol rol) {
         Participante participante = new Participante();
         participante.setId(id);

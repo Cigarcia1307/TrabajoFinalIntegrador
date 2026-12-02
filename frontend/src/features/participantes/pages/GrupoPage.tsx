@@ -1,7 +1,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
-import { Baby, Mail, Pencil, Phone, Search, Users } from 'lucide-react'
-import { AvatarCumpleanero, Boton, Card } from '../../../components/ui'
+import { Baby, Mail, Pencil, Phone, Search } from 'lucide-react'
+import { AvatarCumpleanero, Boton, Card, EncabezadoPagina } from '../../../components/ui'
 import { obtenerUsuarioActual } from '../../../services/auth'
 import {
   listarParticipantes,
@@ -173,32 +173,19 @@ export function GrupoPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <header className="rounded-panel border border-borde bg-superficie p-5 md:p-7">
-        <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-center gap-4">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-confeti-turquesa text-tinta">
-              <Users size={24} aria-hidden />
-            </span>
-            <div>
-              <h1 className="text-h1 font-extrabold">Mi grupo</h1>
-              <p className="mt-1 text-texto-suave">
-                Familias participantes de ColectaApp.
-              </p>
-            </div>
+      <EncabezadoPagina
+        color="lila"
+        etiqueta="Juntos es mejor"
+        titulo="Mi grupo"
+        descripcion="Familias participantes de ColectaApp."
+      >
+        {!cargando && !error && (
+          <div className="inline-flex items-center gap-3 rounded-full bg-superficie px-4 py-2">
+            <span className="text-h2 font-extrabold tabular-nums">{participantes.length}</span>
+            <span className="text-caption font-bold text-tinta">participantes</span>
           </div>
-
-          {!cargando && !error && (
-            <div className="flex items-center gap-3 rounded-full border border-borde bg-crema px-4 py-2">
-              <span className="text-h2 font-extrabold tabular-nums">
-                {participantes.length}
-              </span>
-              <span className="text-caption font-bold text-texto-suave">
-                participantes
-              </span>
-            </div>
-          )}
-        </div>
-      </header>
+        )}
+      </EncabezadoPagina>
 
       <label
         htmlFor="buscar-participante"
@@ -222,7 +209,7 @@ export function GrupoPage() {
 
       {mensaje && (
         <Card>
-          <p className="text-green-700">{mensaje}</p>
+          <p className="text-pagado">{mensaje}</p>
         </Card>
       )}
 
@@ -232,7 +219,7 @@ export function GrupoPage() {
 
       {error && (
         <Card>
-          <p role="alert" className="text-red-600">{error}</p>
+          <p role="alert" className="text-error">{error}</p>
         </Card>
       )}
 
@@ -247,16 +234,16 @@ export function GrupoPage() {
       )}
 
       {!cargando && !error && participantesFiltrados.length > 0 && (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 xl:grid-cols-2">
           {participantesFiltrados.map((p, index) => (
             <Card key={p.id} elevada className="flex flex-col gap-4">
               {editando === p.id && puedeEditar(p) ? (
                 <form onSubmit={guardarEdicion} className="flex flex-col gap-3">
-                  <h2 className="text-lg font-bold text-tinta">
+                  <h2 className="text-lead font-bold text-tinta">
                     Editar participante
                   </h2>
 
-                  <label className="flex flex-col gap-1 text-sm font-semibold">
+                  <label className="flex flex-col gap-1 text-body font-semibold">
                     Nombre
                     <input
                       required
@@ -268,7 +255,7 @@ export function GrupoPage() {
                     />
                   </label>
 
-                  <label className="flex flex-col gap-1 text-sm font-semibold">
+                  <label className="flex flex-col gap-1 text-body font-semibold">
                     Apellido
                     <input
                       required
@@ -280,7 +267,7 @@ export function GrupoPage() {
                     />
                   </label>
 
-                  <label className="flex flex-col gap-1 text-sm font-semibold">
+                  <label className="flex flex-col gap-1 text-body font-semibold">
                     Email
                     <input
                       type="email"
@@ -293,7 +280,7 @@ export function GrupoPage() {
                     />
                   </label>
 
-                  <label className="flex flex-col gap-1 text-sm font-semibold">
+                  <label className="flex flex-col gap-1 text-body font-semibold">
                     Teléfono
                     <input
                       value={formulario.telefono}
@@ -304,7 +291,7 @@ export function GrupoPage() {
                     />
                   </label>
 
-                  <label className="flex flex-col gap-1 text-sm font-semibold">
+                  <label className="flex flex-col gap-1 text-body font-semibold">
                     CBU o alias
                     <input
                       value={formulario.cbuAlias}
@@ -371,7 +358,7 @@ export function GrupoPage() {
                     <div className="flex items-center gap-2 text-caption text-texto-suave">
                       <Mail size={16} aria-hidden />
                       <dt className="sr-only">Email</dt>
-                      <dd className="break-all">{p.email}</dd>
+                      <dd className="[overflow-wrap:anywhere]">{p.email}</dd>
                     </div>
                     {p.telefono && (
                       <div className="flex items-center gap-2 text-caption text-texto-suave">
@@ -394,9 +381,9 @@ export function GrupoPage() {
                           p.hijos.map((hijo, indice) => hijo.fechaNacimientoSolicitada && (
                             <div
                               key={`${hijo.nombre}-${indice}`}
-                              className="mt-3 rounded-control border border-amber-200 bg-amber-50 p-3"
+                              className="mt-3 rounded-control border border-borde bg-pendiente-bg p-3"
                             >
-                              <p className="text-sm font-semibold text-amber-900">
+                              <p className="text-body font-semibold text-pendiente">
                                 {hijo.nombre}: {hijo.fechaNacimiento.split('-').reverse().join('/')}
                                 {' → '}
                                 {hijo.fechaNacimientoSolicitada.split('-').reverse().join('/')}

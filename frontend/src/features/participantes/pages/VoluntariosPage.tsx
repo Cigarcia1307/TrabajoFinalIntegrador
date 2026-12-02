@@ -16,6 +16,7 @@ import {
     type PostulacionVoluntario,
 } from '../../../services/voluntarios'
 import type { CicloLectivo } from '../../../types/api'
+import { EncabezadoPagina } from '../../../components/ui'
 
 export function VoluntariosPage() {
     const [ciclo, setCiclo] = useState<CicloLectivo | null>(null)
@@ -112,67 +113,58 @@ export function VoluntariosPage() {
         <section className="mx-auto flex max-w-4xl flex-col gap-6">
             <Link
                 to="/"
-                className="flex w-fit items-center gap-2 text-sm font-semibold text-[#168F87]"
+                className="flex w-fit items-center gap-2 text-body font-semibold text-tinta"
             >
                 <ArrowLeft size={18} />
                 Volver al inicio
             </Link>
 
-            <div className="rounded-3xl bg-[#EAF7F5] p-7">
-                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-[#168F87]">
-                    <HandHeart size={26} />
-                </div>
-
-                <h1 className="text-3xl font-bold text-[#293D3A]">
-                    Quiero ser voluntario
-                </h1>
-
-                <p className="mt-2 leading-relaxed text-[#485B58]">
-                    Cada año necesitamos familias que quieran colaborar
-                    con la organización de nuestra rueda de cumpleaños.
-                    ¡Tu participación hace la diferencia!
-                </p>
-            </div>
+            <EncabezadoPagina
+                color="coral"
+                etiqueta="Sumate a organizar"
+                titulo="Quiero ser voluntario"
+                descripcion="Cada año necesitamos familias que quieran colaborar con la organización de nuestra rueda de cumpleaños. ¡Tu participación hace la diferencia!"
+            />
 
             <div className="grid gap-4 sm:grid-cols-2">
-                <article className="rounded-2xl border border-[#E8E6DF] bg-white p-6 shadow-sm">
-                    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFF4D5] text-[#C48C25]">
+                <article className="rounded-2xl border border-borde bg-white p-6 shadow-sutil">
+                    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-confeti-mostaza/30 text-pendiente">
                         <ShieldCheck size={25} />
                     </div>
 
-                    <h2 className="mb-2 text-xl font-bold text-[#293D3A]">
+                    <h2 className="mb-2 text-h3 font-bold text-tinta">
                         Voluntario titular
                     </h2>
 
-                    <p className="text-sm leading-relaxed text-[#6B716F]">
+                    <p className="text-body leading-relaxed text-texto-suave">
                         Es la primera persona que se ofrece para colaborar
                         en la organización de las colectas del ciclo lectivo.
                     </p>
                 </article>
 
-                <article className="rounded-2xl border border-[#E8E6DF] bg-white p-6 shadow-sm">
-                    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E4F5F4] text-[#168F87]">
+                <article className="rounded-2xl border border-borde bg-white p-6 shadow-sutil">
+                    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-confeti-turquesa/25 text-tinta">
                         <Users size={25} />
                     </div>
 
-                    <h2 className="mb-2 text-xl font-bold text-[#293D3A]">
+                    <h2 className="mb-2 text-h3 font-bold text-tinta">
                         Voluntario suplente
                     </h2>
 
-                    <p className="text-sm leading-relaxed text-[#6B716F]">
+                    <p className="text-body leading-relaxed text-texto-suave">
                         Es la segunda persona que se ofrece para colaborar
                         y brindar apoyo cuando sea necesario.
                     </p>
                 </article>
             </div>
 
-            <div className="rounded-2xl border border-[#E8E6DF] bg-white p-6 shadow-sm">
-                <h2 className="mb-3 text-xl font-bold text-[#293D3A]">
+            <div className="rounded-2xl border border-borde bg-white p-6 shadow-sutil">
+                <h2 className="mb-3 text-h3 font-bold text-tinta">
                     Mi postulación
                 </h2>
 
                 {cargando && (
-                    <p className="text-[#6B716F]">
+                    <p className="text-texto-suave">
                         Consultando ciclo lectivo y postulación...
                     </p>
                 )}
@@ -180,22 +172,22 @@ export function VoluntariosPage() {
                 {error && (
                     <p
                         role="alert"
-                        className="mb-4 rounded-xl bg-red-50 p-4 text-red-700"
+                        className="mb-4 rounded-xl bg-error-bg p-4 text-error"
                     >
                         {error}
                     </p>
                 )}
 
                 {!cargando && !ciclo && !error && (
-                    <p className="text-[#6B716F]">
+                    <p className="text-texto-suave">
                         Todavía no hay un ciclo lectivo activo para postularse.
                     </p>
                 )}
 
                 {ciclo && (
-                    <p className="mb-5 text-[#485B58]">
+                    <p className="mb-5 text-tinta">
                         Ciclo lectivo:{' '}
-                        <strong className="text-[#168F87]">
+                        <strong className="text-tinta">
                             {ciclo.anio}
                         </strong>
                     </p>
@@ -204,16 +196,16 @@ export function VoluntariosPage() {
                 {!cargando && !error && postulacion && (
                     <div
                         role="status"
-                        className="rounded-xl border border-[#CDE9E5] bg-[#EAF7F5] p-5"
+                        className="rounded-xl border border-borde bg-confeti-turquesa/25 p-5"
                     >
-                        <div className="mb-2 flex items-center gap-2 text-[#168F87]">
+                        <div className="mb-2 flex items-center gap-2 text-tinta">
                             <CheckCircle2 size={24} />
                             <h3 className="font-bold">
                                 ¡Ya estás registrado como voluntario!
                             </h3>
                         </div>
 
-                        <p className="text-[#485B58]">
+                        <p className="text-tinta">
                             Tu postulación es como voluntario{' '}
                             <strong>{postulacion.rol}</strong>{' '}
                             para el ciclo lectivo {postulacion.cicloLectivo}.
@@ -224,14 +216,14 @@ export function VoluntariosPage() {
                 {errorPostulacion && (
                     <p
                         role="alert"
-                        className="mb-4 rounded-xl bg-red-50 p-4 text-red-700"
+                        className="mb-4 rounded-xl bg-error-bg p-4 text-error"
                     >
                         {errorPostulacion}
                     </p>
                 )}
 
                 {!cargando && ciclo && !error && postulacionesCerradas && !postulacion && (
-                    <p className="mb-4 leading-relaxed text-[#485B58]">
+                    <p className="mb-4 leading-relaxed text-tinta">
                         ¡Gracias por ofrecerte como voluntario! Por el momento,
                         las postulaciones para el ciclo lectivo {ciclo.anio} están cerradas.
                         ¡Agradecemos tus ganas de colaborar!
@@ -240,7 +232,7 @@ export function VoluntariosPage() {
 
                 {!cargando && ciclo && !error && !errorPostulacion && !postulacionesCerradas && !postulacion && (
                     <>
-                        <p className="mb-5 text-sm leading-relaxed text-[#6B716F]">
+                        <p className="mb-5 text-body leading-relaxed text-texto-suave">
                             Podés ofrecerte como voluntario para este ciclo.
                             El sistema asignará el lugar disponible según
                             el orden de las postulaciones.
@@ -250,7 +242,7 @@ export function VoluntariosPage() {
                             type="button"
                             onClick={() => setConfirmando(true)}
                             disabled={enviando}
-                            className="flex w-fit items-center gap-2 rounded-xl bg-[#168F87] px-5 py-3 font-semibold text-white hover:bg-[#11766F] disabled:opacity-50"
+                            className="flex w-fit items-center gap-2 rounded-xl bg-tinta px-5 py-3 font-semibold text-white hover:bg-tinta-hover disabled:opacity-50"
                         >
                             <HandHeart size={19} />
                             Quiero postularme
@@ -265,16 +257,16 @@ export function VoluntariosPage() {
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby="titulo-confirmacion-voluntario"
-                        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+                        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-elevado"
                     >
                         <h2
                             id="titulo-confirmacion-voluntario"
-                            className="mb-3 text-xl font-bold text-[#293D3A]"
+                            className="mb-3 text-h3 font-bold text-tinta"
                         >
                             ¿Confirmás tu postulación?
                         </h2>
 
-                        <p className="mb-5 leading-relaxed text-[#485B58]">
+                        <p className="mb-5 leading-relaxed text-tinta">
                             Vas a postularte como voluntario para el ciclo
                             lectivo <strong>{ciclo.anio}</strong>.
                             El sistema te asignará el lugar disponible.
@@ -285,7 +277,7 @@ export function VoluntariosPage() {
                                 type="button"
                                 onClick={() => void confirmarPostulacion()}
                                 disabled={enviando}
-                                className="rounded-xl bg-[#168F87] px-5 py-3 font-semibold text-white disabled:opacity-50"
+                                className="rounded-xl bg-tinta px-5 py-3 font-semibold text-white disabled:opacity-50"
                             >
                                 {enviando ? 'Registrando...' : 'Sí, postularme'}
                             </button>
@@ -294,7 +286,7 @@ export function VoluntariosPage() {
                                 type="button"
                                 onClick={() => setConfirmando(false)}
                                 disabled={enviando}
-                                className="flex items-center gap-2 rounded-xl border border-[#DADFD9] px-5 py-3 font-semibold text-[#485B58]"
+                                className="flex items-center gap-2 rounded-xl border border-borde-control px-5 py-3 font-semibold text-tinta"
                             >
                                 <X size={18} />
                                 Cancelar

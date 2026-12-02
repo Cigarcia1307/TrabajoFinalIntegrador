@@ -35,7 +35,8 @@
 
   /* ── Base ── */
   --color-white: #ffffff;
-  --color-crema: #fff8f0;          /* fondo general de la app */
+  --color-fondo: #fef1e6;          /* fondo general de la app (durazno claro) — texto-suave 5,3:1 */
+  --color-crema: #fff8f0;          /* rellenos suaves dentro de cards (pills, cajitas) */
   --color-superficie: #ffffff;     /* cards y paneles */
   --color-borde: #e8ded5;          /* divisores decorativos (NO para inputs) */
   --color-borde-control: #958679;  /* borde de inputs y checkboxes — 3,34:1 sobre crema */
@@ -73,15 +74,23 @@
   /* Botones y pills: rounded-full (ya existe en Tailwind) */
 
   /* ── Sombras: solo dos niveles ── */
-  --shadow-sutil: 0 1px 2px rgb(46 39 36 / 0.06), 0 1px 3px rgb(46 39 36 / 0.04);
+  --shadow-sutil: 0 1px 3px rgb(46 39 36 / 0.08), 0 4px 12px rgb(46 39 36 / 0.06);  /* cards blancas sobre crema */
   --shadow-elevado: 0 8px 24px rgb(46 39 36 / 0.10), 0 2px 6px rgb(46 39 36 / 0.06);
 
   /* Espaciado: se mantiene el de Tailwind (múltiplos de 4px: p-2 = 8px, p-4 = 16px). */
 }
 
 @layer base {
+  /* En pantallas grandes todo escala un 12,5 % (texto y espaciados en rem):
+     16px → 18px de base, para que en desktop no se vea chico. */
+  @media (min-width: 1024px) {
+    html {
+      font-size: 112.5%;
+    }
+  }
+
   body {
-    @apply bg-crema text-tinta font-sans text-body antialiased;
+    @apply bg-fondo text-tinta font-sans text-body antialiased;
   }
 
   /* Foco visible y consistente en toda la app (teclado) */

@@ -1,8 +1,9 @@
 
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
+import { FondoConfeti } from '../../../components/marca/FondoConfeti'
 import { LogoRueda } from '../../../components/marca/LogoRueda'
-import { Card, Boton } from '../../../components/ui'
+import { Boton, CampoContrasena, Card } from '../../../components/ui'
 import { registrarse } from '../../../services/auth'
 
 export function RegistroPage() {
@@ -41,12 +42,12 @@ export function RegistroPage() {
   }
 
   return (
-      <main className="flex min-h-dvh flex-col items-center justify-center gap-6 px-5 py-8">
+      <FondoConfeti>
         <LogoRueda />
 
-        <Card className="w-full max-w-md">
+        <Card className="w-full shadow-elevado">
           <form onSubmit={enviar} className="flex flex-col gap-4">
-            <h1 className="text-2xl font-bold text-tinta">
+            <h1 className="text-h2 font-bold text-tinta">
               Crear cuenta
             </h1>
 
@@ -62,24 +63,29 @@ export function RegistroPage() {
                 <label key={name} className="flex flex-col gap-2">
                   {label}
 
-                  <input
-                      name={name}
-                      type={
-                        name === 'password'
-                            ? 'password'
-                            : name === 'email'
-                                ? 'email'
-                                : 'text'
-                      }
-                      required={!['telefono', 'cbuAlias'].includes(name)}
-                      minLength={name === 'password' ? 8 : undefined}
-                      value={datos[name as keyof typeof datos]}
-                      onChange={cambiar}
-                      className="rounded-xl border border-borde p-3"
-                  />
+                  {name === 'password' ? (
+                      <CampoContrasena
+                          name={name}
+                          required
+                          minLength={8}
+                          autoComplete="new-password"
+                          value={datos.password}
+                          onChange={cambiar}
+                          className="rounded-control border border-borde-control bg-superficie p-3"
+                      />
+                  ) : (
+                      <input
+                          name={name}
+                          type={name === 'email' ? 'email' : 'text'}
+                          required={!['telefono', 'cbuAlias'].includes(name)}
+                          value={datos[name as keyof typeof datos]}
+                          onChange={cambiar}
+                          className="rounded-control border border-borde-control bg-superficie p-3"
+                      />
+                  )}
 
                   {name === 'password' && (
-                      <p className="text-sm text-gray-500">
+                      <p className="text-body text-texto-suave">
                         La contraseña debe tener al menos 8 caracteres.
                       </p>
                   )}
@@ -87,7 +93,7 @@ export function RegistroPage() {
             ))}
 
             {error && (
-                <p role="alert" className="text-red-600">
+                <p role="alert" className="text-error">
                   {error}
                 </p>
             )}
@@ -99,12 +105,12 @@ export function RegistroPage() {
             <button
                 type="button"
                 onClick={() => navigate('/login')}
-                className="text-center text-sm text-tinta underline hover:opacity-70"
+                className="text-center text-body text-tinta underline hover:opacity-70"
             >
               Volver a iniciar sesión
             </button>
           </form>
         </Card>
-      </main>
+      </FondoConfeti>
   )
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Card } from '../../../components/ui'
+import { Card, EncabezadoPagina } from '../../../components/ui'
 import { listarCiclos, listarColectas, obtenerUsuarioActual } from '../../../services'
 import type { Colecta } from '../../../types/api'
 import { PanelRecaudador } from '../components/PanelRecaudador'
@@ -45,10 +45,12 @@ export function MisAportesPage() {
 
   return (
     <div className="flex flex-col gap-10">
-      <header>
-        <h1 className="text-h1 font-extrabold">Mis aportes</h1>
-        <p className="text-texto-suave">Las colectas en curso y lo que te toca en cada una.</p>
-      </header>
+      <EncabezadoPagina
+        color="coral"
+        etiqueta="Pequeños aportes, grandes alegrías"
+        titulo="Mis aportes"
+        descripcion="Las colectas en curso y lo que te toca en cada una."
+      />
 
       {error && <Card className="border-2 border-error text-error">{error}</Card>}
 
@@ -78,7 +80,7 @@ export function MisAportesPage() {
               <p className="text-texto-suave">Cuando se acerque el próximo cumple, la vas a ver acá.</p>
             </Card>
           ) : (
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="grid gap-6 xl:grid-cols-2">
               {datos.enCurso.map((c) => (
                 <TarjetaMiAporte key={c.id} colectaId={c.id} />
               ))}
