@@ -1,7 +1,7 @@
 import { Gift } from 'lucide-react'
 import { AvatarCumpleanero, Boton, Card, PillEstado } from '../../../components/ui'
 import { cantidadConUnidad, formatearARS, formatearFechaCorta, formatearFechaLarga } from '../../../lib/formato'
-import { useMiAporte, type DatosMiAporte, type ContextoAportesGrupo } from '../hooks/useMiAporte'
+import { useMiAporte, type DatosMiAporte } from '../hooks/useMiAporte'
 import {
   diaHabilAnteriorISO,
   fechaLimitePagoISO,
@@ -18,14 +18,8 @@ import { BotonCopiar } from './BotonCopiar'
  * Uso: <TarjetaMiAporte colectaId={colecta.id} />
  * Pensada para reutilizarse en Inicio y en el detalle de colecta.
  */
-export function TarjetaMiAporte({
-  colectaId,
-  contexto,
-}: {
-  colectaId: string
-  contexto?: ContextoAportesGrupo
-}) {
-  const { estado, guardando, responder } = useMiAporte(colectaId, contexto)
+export function TarjetaMiAporte({ colectaId }: { colectaId: string }) {
+  const { estado, guardando, responder } = useMiAporte(colectaId)
 
   if (estado.tipo === 'cargando') {
     return (
@@ -150,7 +144,7 @@ interface AccionesProps {
 
 function Acciones({ datos, guardando, responder }: AccionesProps) {
   const aporte = datos.aporte!
-  if (!datos.colecta.activo || datos.colecta.estadoColecta === 'cerrada' || aporte.pagado) return null
+  if (datos.colecta.estadoColecta === 'cerrada' || aporte.pagado) return null
 
   // Todavía no respondió
   if (aporte.participa === null) {

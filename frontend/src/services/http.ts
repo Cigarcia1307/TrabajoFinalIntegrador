@@ -1,5 +1,6 @@
+
 import { API_URL } from './config'
-import { ErrorApi, mensajeErrorApi } from './errores'
+import { ErrorApi } from './errores'
 
 const CLAVE_TOKEN = 'colectaapp.token'
 
@@ -40,42 +41,22 @@ async function pedir<T>(
   })
 
   if (
-    respuesta.status === 401 &&
-    ruta !== '/api/auth/login' &&
-    ruta !== '/api/auth/registro'
+      respuesta.status === 401 &&
+      ruta !== '/api/auth/login' &&
+      ruta !== '/api/auth/registro'
   ) {
     guardarToken(null)
-
-    // RutaProtegida se encarga de redirigir al verificar la sesión.
-    if (ruta !== '/api/auth/me') {
-      const rutaActual = window.location.pathname
-
-      const destino =
-        rutaActual === '/crear-grupo'
-          ? 'crear'
-          : rutaActual === '/ingresar-grupo'
-            ? 'ingresar'
-            : null
-
-      window.location.href = destino
-        ? `/login?destino=${destino}`
-        : '/login'
-    }
-
-    throw new ErrorApi(
-      401,
-      'Sesión expirada. Iniciá sesión nuevamente.',
-    )
+    window.location.href = '/login'
+    throw new ErrorApi(401, 'Sesión expirada. Iniciá sesión nuevamente.')
   }
 
   if (!respuesta.ok) {
-  const texto = await respuesta.text().catch(() => '')
-
-  throw new ErrorApi(
-    respuesta.status,
-    mensajeErrorApi(respuesta.status, texto, ruta),
-  )
-}
+    const texto = await respuesta.text().catch(() => '')
+    throw new ErrorApi(
+      respuesta.status,
+      texto || respuesta.statusText,
+    )
+  }
 
   if (respuesta.status === 204) {
     return undefined as T

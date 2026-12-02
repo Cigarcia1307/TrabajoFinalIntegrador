@@ -62,11 +62,11 @@ class AporteServiceTest {
         colecta.setMontoTotalObjetivo(MONTO * 2);
         colecta.setEstadoColecta("en_recaudacion");
 
-        when(colectaRepository.findLegadaById(COLECTA)).thenReturn(Optional.of(colecta));
+        when(colectaRepository.findById(COLECTA)).thenReturn(Optional.of(colecta));
         when(colectaRepository.save(any(Colecta.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
 
         List<Participante> activos = List.of(participante(ADMIN), participante(MARIA), participante(CARLOS));
-        when(participanteRepository.findByActivoTrueAndAccesoLegadoTrue()).thenReturn(activos);
+        when(participanteRepository.findByActivoTrue()).thenReturn(activos);
         for (Participante p : activos) {
             when(participanteRepository.findByEmail(p.getEmail())).thenReturn(Optional.of(p));
         }

@@ -5,15 +5,12 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
-import java.util.UUID;
 import org.springframework.data.mongodb.core.mapping.Field;
 
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class Beneficiario {
-
-    private String id;
 
     private String nombre;
 
@@ -27,10 +24,4 @@ public class Beneficiario {
         this(nombre, fechaNacimiento, null);
     }
 
-    public Beneficiario(String nombre, LocalDate fechaNacimiento,
-                        LocalDate fechaNacimientoSolicitada) {
-        this.nombre = nombre;
-        this.fechaNacimiento = fechaNacimiento;
-        this.fechaNacimientoSolicitada = fechaNacimientoSolicitada;
-    }
 }

@@ -30,7 +30,7 @@ public class ParticipanteController {
 
     @GetMapping("/{id}")
     public Participante buscarPorId(@PathVariable String id) {
-        return service.buscarParticipanteLegado(id);
+        return service.buscarPorId(id);
     }
 
     @PutMapping("/{id}")
@@ -52,11 +52,7 @@ public class ParticipanteController {
             @PathVariable String id,
             @RequestBody Beneficiario beneficiario,
             @AuthenticationPrincipal Jwt jwt) {
-
-        service.buscarParticipanteLegado(id);
-
-        return service.agregarBeneficiario(
-                id, beneficiario, jwt.getSubject());
+        return service.agregarBeneficiario(id, beneficiario, jwt.getSubject());
     }
 
     @PatchMapping("/{id}/beneficiarios/{indice}/solicitud-fecha")

@@ -69,7 +69,7 @@ class CongelamientoServiceTest {
         LocalDate prevista = LocalDate.of(2027, 3, 5);
         Colecta colecta = colecta("colecta-prueba", 2027, LocalDate.of(2027, 3, 8));
         configurarVotacionCerrada(2027);
-        when(colectas.findLegadaById(colecta.getId())).thenReturn(Optional.of(colecta));
+        when(colectas.findById(colecta.getId())).thenReturn(Optional.of(colecta));
         when(cotizaciones.obtenerCotizacionHistorica(Indice.NAFTA_YPF, prevista))
                 .thenReturn(cotizacion(prevista, 1500));
 
@@ -94,9 +94,9 @@ class CongelamientoServiceTest {
         LocalDate recuperada = LocalDate.of(2027, 3, 10);
         Colecta colecta = colecta("colecta-atrasada", 2027, LocalDate.of(2027, 3, 8));
         configurarVotacionCerrada(2027);
-        when(ciclos.findAllLegados()).thenReturn(List.of(new CicloLectivo("ciclo-2027", 2027, true)));
+        when(ciclos.findAll()).thenReturn(List.of(new CicloLectivo("ciclo-2027", 2027, true)));
         when(colectas.findByCicloLectivo(2027)).thenReturn(List.of(colecta));
-        when(colectas.findLegadaById(colecta.getId())).thenReturn(Optional.of(colecta));
+        when(colectas.findById(colecta.getId())).thenReturn(Optional.of(colecta));
         when(cotizaciones.obtenerCotizacionHistorica(Indice.NAFTA_YPF, prevista))
                 .thenReturn(cotizacion(prevista, 1500));
 
@@ -117,9 +117,9 @@ class CongelamientoServiceTest {
         LocalDate prevista = LocalDate.of(2027, 3, 5);
         Colecta colecta = colecta("colecta-sin-cotizacion", 2027, LocalDate.of(2027, 3, 8));
         configurarVotacionCerrada(2027);
-        when(ciclos.findAllLegados()).thenReturn(List.of(new CicloLectivo("ciclo-2027", 2027, true)));
+        when(ciclos.findAll()).thenReturn(List.of(new CicloLectivo("ciclo-2027", 2027, true)));
         when(colectas.findByCicloLectivo(2027)).thenReturn(List.of(colecta));
-        when(colectas.findLegadaById(colecta.getId())).thenReturn(Optional.of(colecta));
+        when(colectas.findById(colecta.getId())).thenReturn(Optional.of(colecta));
         when(cotizaciones.obtenerCotizacionHistorica(Indice.NAFTA_YPF, prevista))
                 .thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE));
 
@@ -135,9 +135,9 @@ class CongelamientoServiceTest {
         Colecta colecta = colecta("colecta-votacion-abierta", 2027, LocalDate.of(2027, 3, 8));
         VotacionIndice votacion = new VotacionIndice();
         votacion.setEstado(VotacionIndice.ABIERTA);
-        when(ciclos.findAllLegados()).thenReturn(List.of(new CicloLectivo("ciclo-2027", 2027, true)));
+        when(ciclos.findAll()).thenReturn(List.of(new CicloLectivo("ciclo-2027", 2027, true)));
         when(colectas.findByCicloLectivo(2027)).thenReturn(List.of(colecta));
-        when(colectas.findLegadaById(colecta.getId())).thenReturn(Optional.of(colecta));
+        when(colectas.findById(colecta.getId())).thenReturn(Optional.of(colecta));
         when(votaciones.findByCicloLectivo(2027)).thenReturn(Optional.of(votacion));
 
         service.congelarColectasPendientes(LocalDate.of(2027, 3, 10));
@@ -151,7 +151,7 @@ class CongelamientoServiceTest {
         LocalDate prevista = LocalDate.of(2027, 3, 5);
         Colecta colecta = colecta("colecta-duplicada", 2027, LocalDate.of(2027, 3, 8));
         configurarVotacionCerrada(2027);
-        when(colectas.findLegadaById(colecta.getId())).thenReturn(Optional.of(colecta));
+        when(colectas.findById(colecta.getId())).thenReturn(Optional.of(colecta));
         when(cotizaciones.obtenerCotizacionHistorica(Indice.NAFTA_YPF, prevista))
                 .thenReturn(cotizacion(prevista, 1500));
 
@@ -170,7 +170,7 @@ class CongelamientoServiceTest {
         LocalDate prevista = LocalDate.of(2027, 3, 5);
         Colecta colecta = colecta("colecta-en-carrera", 2027, LocalDate.of(2027, 3, 8));
         configurarVotacionCerrada(2027);
-        when(colectas.findLegadaById(colecta.getId())).thenReturn(Optional.of(colecta));
+        when(colectas.findById(colecta.getId())).thenReturn(Optional.of(colecta));
         when(cotizaciones.obtenerCotizacionHistorica(Indice.NAFTA_YPF, prevista))
                 .thenReturn(cotizacion(prevista, 1500));
         when(precios.save(any(PrecioReferencia.class)))

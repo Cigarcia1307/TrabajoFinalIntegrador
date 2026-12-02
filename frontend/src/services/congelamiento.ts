@@ -24,19 +24,6 @@ export async function congelarMonto(colectaId: string): Promise<Colecta> {
   )
 }
 
-export async function congelarMontoDeGrupo(
-  grupoId: string,
-  cicloLectivoId: string,
-  colectaId: string,
-): Promise<Colecta> {
-  if (!grupoId.trim() || !cicloLectivoId.trim() || !colectaId.trim()) {
-    throw new Error('El grupo, el ciclo y la colecta son obligatorios')
-  }
-  return api.post<Colecta>(
-    `/api/precios-referencia/grupos/${grupoId}/ciclos/${cicloLectivoId}/colectas/${colectaId}/congelar`,
-  )
-}
-
 /**
  * Una colecta tiene el monto congelado cuando
  * ya tiene un valor positivo en pesos.
