@@ -78,6 +78,33 @@ class ParticipanteServiceTest {
     }
 
     @Test
+    void familiaConHijosPuedeActualizarSusDatosSinTocarLosHijos() {
+        Beneficiario hijo = new Beneficiario("Hijo", LocalDate.of(2018, 4, 12));
+        carlos.getHijos().add(hijo);
+        Participante datos = new Participante();
+        datos.setNombre("Carlos");
+        datos.setTelefono("1122334455");
+
+        Participante actualizado = service.actualizar(CARLOS_ID, datos, CARLOS_EMAIL);
+
+        assertThat(actualizado.getTelefono()).isEqualTo("1122334455");
+        assertThat(actualizado.getHijos()).containsExactly(hijo);
+    }
+
+    @Test
+    void organizadoraQueEditaUnaFamiliaNoLeBorraLosHijos() {
+        Beneficiario hijo = new Beneficiario("Hijo", LocalDate.of(2018, 4, 12));
+        maria.getHijos().add(hijo);
+        Participante datos = new Participante();
+        datos.setNombre("María");
+        datos.setEmail(MARIA_EMAIL);
+
+        Participante actualizado = service.actualizar(MARIA_ID, datos, ADMIN_EMAIL);
+
+        assertThat(actualizado.getHijos()).containsExactly(hijo);
+    }
+
+    @Test
     void participanteNoPuedeActualizarInformacionDeOtro() {
         Participante datos = new Participante();
         datos.setNombre("Nombre modificado");

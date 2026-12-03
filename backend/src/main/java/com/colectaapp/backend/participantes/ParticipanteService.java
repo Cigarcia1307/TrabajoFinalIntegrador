@@ -60,7 +60,12 @@ public class ParticipanteService {
         participante.setTelefono(datos.getTelefono());
         participante.setCbuAlias(datos.getCbuAlias());
 
-        if (datos.getHijos() != null) {
+        // Si el pedido no trae hijos (por ejemplo, "Mis datos" o la edición desde Grupo, que solo
+        // cambian datos de contacto), los hijos quedan como están. Participante arranca con una
+        // lista vacía, así que "no mandó hijos" llega como [] y no como null: sin este control,
+        // a una familia se le rechazaba el cambio (403) y, si editaba la organizadora, se borraban
+        // los hijos de esa familia.
+        if (datos.getHijos() != null && !datos.getHijos().isEmpty()) {
             if (usuario.getRol() == Rol.ADMINISTRADOR) {
                 sincronizarCambiosAdministrativos(participante, datos.getHijos());
                 participante.setHijos(datos.getHijos());
