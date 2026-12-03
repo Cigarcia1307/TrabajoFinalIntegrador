@@ -1,6 +1,7 @@
 
 import {
   CalendarDays,
+  CircleHelp,
   House,
   LogOut,
   Scale,
@@ -13,6 +14,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router'
 import { cerrarSesion } from '../services/auth'
 import { LogoRueda } from '../components/marca/LogoRueda'
 import { BotonSubir } from '../components/ui'
+import { Bienvenida } from '../features/ayuda/components/Bienvenida'
 
 const secciones: { a: string; etiqueta: string; Icono: LucideIcon }[] = [
   { a: '/', etiqueta: 'Inicio', Icono: House },
@@ -61,20 +63,48 @@ export function AppLayout() {
             ))}
           </nav>
 
-          {/* Cerrar sesión en escritorio: la barra queda fija, así el botón siempre está a la vista */}
+          {/* Ayuda y cierre de sesión, abajo de la barra: siempre a la vista */}
+          <div className="mt-auto flex flex-col gap-2">
+          <NavLink
+              to="/como-funciona"
+              className={({ isActive }) =>
+                  `flex min-h-11 items-center gap-3 rounded-full px-4 font-semibold ${
+                      isActive ? 'bg-tinta text-white' : 'text-tinta hover:bg-tinta/5'
+                  }`
+              }
+          >
+            <CircleHelp size={20} aria-hidden />
+            ¿Cómo funciona?
+          </NavLink>
           <button
               type="button"
               onClick={salir}
-              className="mt-auto flex min-h-11 items-center gap-3 rounded-full border border-borde px-4 font-semibold text-tinta hover:bg-tinta/5"
+              className="flex min-h-11 items-center gap-3 rounded-full border border-borde px-4 font-semibold text-tinta hover:bg-tinta/5"
           >
             <LogOut size={20} aria-hidden />
             Cerrar sesión
           </button>
+          </div>
         </aside>
 
         <div className="flex min-h-dvh flex-col">
           <header className="flex items-center justify-between px-5 pt-5 pb-2 md:hidden">
             <LogoRueda />
+
+            <div className="flex items-center gap-1">
+            {/* Ayuda en celular */}
+            <NavLink
+                to="/como-funciona"
+                aria-label="¿Cómo funciona?"
+                title="¿Cómo funciona?"
+                className={({ isActive }) =>
+                    `flex min-h-11 min-w-11 items-center justify-center rounded-full ${
+                        isActive ? 'bg-tinta text-white' : 'text-tinta hover:bg-tinta/5'
+                    }`
+                }
+            >
+              <CircleHelp size={22} aria-hidden />
+            </NavLink>
 
             {/* Cerrar sesión en celular */}
             <button
@@ -86,6 +116,7 @@ export function AppLayout() {
             >
               <LogOut size={22} aria-hidden />
             </button>
+            </div>
           </header>
 
           <main className="mx-auto w-full max-w-5xl flex-1 px-5 pb-28 pt-4 md:px-12 md:pb-12 md:pt-10">
@@ -93,6 +124,7 @@ export function AppLayout() {
           </main>
 
           <BotonSubir />
+          <Bienvenida />
 
           <nav
               aria-label="Principal"
