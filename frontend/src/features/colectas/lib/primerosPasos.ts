@@ -37,7 +37,7 @@ export function calcularPasos(s: SituacionGrupo): Paso[] {
       },
       {
         titulo: 'Abrí la votación del índice',
-        descripcion: 'Proponé con qué se mide el regalo: litros de nafta, dólares o cajitas felices.',
+        descripcion: 'Definí cuánto vale el regalo en litros de nafta, dólares y cajitas felices, y las familias votan.',
         estado: s.votacionAbierta || s.indiceElegido ? 'hecho' : 'pendiente',
         ruta: '/indice',
         accion: 'Abrir votación',
