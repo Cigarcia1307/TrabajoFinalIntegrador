@@ -4,7 +4,6 @@ import type { FormEvent } from 'react'
 import { Link } from 'react-router'
 import {
     ArrowLeft,
-    CheckCircle2,
     Pencil,
     Save,
     Wallet,
@@ -16,7 +15,7 @@ import {
     actualizarParticipante,
 } from '../../../services/participantes'
 import type { Participante } from '../../../types/api'
-import { EncabezadoPagina } from '../../../components/ui'
+import { AvisoExito, EncabezadoPagina } from '../../../components/ui'
 
 export function MisDatosPage() {
     const [participante, setParticipante] = useState<Participante | null>(null)
@@ -155,15 +154,7 @@ export function MisDatosPage() {
                 </p>
             )}
 
-            {mensaje && (
-                <div
-                    role="status"
-                    className="flex items-center gap-3 rounded-xl border border-borde bg-confeti-turquesa/25 p-4 text-tinta"
-                >
-                    <CheckCircle2 size={22} />
-                    <p className="font-semibold">{mensaje}</p>
-                </div>
-            )}
+            {mensaje && <AvisoExito>{mensaje}</AvisoExito>}
 
             {!cargando && participante && (
                 <>

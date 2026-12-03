@@ -45,7 +45,11 @@ export function RegistroPage() {
       <FondoConfeti>
         <LogoRueda />
 
-        <Card className="w-full shadow-elevado">
+        <Card
+        className="w-full"
+        // Sombra más marcada que la del resto de las cards: es la pieza principal de la pantalla.
+        style={{ boxShadow: '0 2px 6px rgb(46 39 36 / 0.08), 0 18px 44px rgb(46 39 36 / 0.16)' }}
+      >
           <form onSubmit={enviar} className="flex flex-col gap-4">
             <h1 className="text-h2 font-bold text-tinta">
               Crear cuenta

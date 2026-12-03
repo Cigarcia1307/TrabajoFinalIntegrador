@@ -1,7 +1,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
-import { Baby, Mail, Pencil, Phone, Search } from 'lucide-react'
-import { AvatarCumpleanero, Boton, Card, EncabezadoPagina } from '../../../components/ui'
+import { Baby, BellRing, Mail, Pencil, Phone, Search } from 'lucide-react'
+import { AvatarCumpleanero, AvisoExito, Boton, Card, EncabezadoPagina } from '../../../components/ui'
 import { obtenerUsuarioActual } from '../../../services/auth'
 import {
   listarParticipantes,
@@ -11,6 +11,7 @@ import {
   type ParticipanteRequest,
 } from '../../../services/participantes'
 import type { Participante, UsuarioActual } from '../../../types/api'
+import { fechaLegible, pedidosPendientes } from '../lib/pedidosFecha'
 
 const formularioInicial: ParticipanteRequest = {
   nombre: '',
@@ -87,6 +88,11 @@ export function GrupoPage() {
     return usuario !== null &&
       (usuario.rol === 'ADMINISTRADOR' || usuario.id === participante.id)
   }
+
+  const pedidos = useMemo(
+    () => (usuario?.rol === 'ADMINISTRADOR' ? pedidosPendientes(participantes) : []),
+    [participantes, usuario],
+  )
 
   const participantesFiltrados = useMemo(() => {
     const termino = busqueda.trim().toLowerCase()
@@ -187,6 +193,48 @@ export function GrupoPage() {
         )}
       </EncabezadoPagina>
 
+      {pedidos.length > 0 && (
+        <section
+          aria-labelledby="titulo-pedidos"
+          className="flex flex-col gap-4 rounded-card border border-pendiente/30 bg-pendiente-bg p-5 shadow-sutil"
+        >
+          <h2 id="titulo-pedidos" className="flex items-center gap-2 text-h3 font-extrabold text-tinta">
+            <BellRing size={22} aria-hidden />
+            {pedidos.length === 1 ? 'Tenés 1 pedido para revisar' : `Tenés ${pedidos.length} pedidos para revisar`}
+          </h2>
+          <ul className="flex flex-col gap-3">
+            {pedidos.map(({ participante, hijo, indice }) => (
+              <li
+                key={`${participante.id}-${indice}`}
+                className="flex flex-col gap-3 rounded-control bg-superficie p-4 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <p className="text-body">
+                  <span className="font-bold">
+                    {participante.nombre} {participante.apellido}
+                  </span>{' '}
+                  pidió cambiar el cumple de <span className="font-bold">{hijo.nombre}</span>:{' '}
+                  <span className="tabular-nums whitespace-nowrap">
+                    {fechaLegible(hijo.fechaNacimiento)} → {fechaLegible(hijo.fechaNacimientoSolicitada ?? '')}
+                  </span>
+                </p>
+                <div className="flex shrink-0 gap-2">
+                  <Boton disabled={guardando} onClick={() => void resolverSolicitud(participante.id, indice, true)}>
+                    Aprobar
+                  </Boton>
+                  <Boton
+                    variante="secundario"
+                    disabled={guardando}
+                    onClick={() => void resolverSolicitud(participante.id, indice, false)}
+                  >
+                    Rechazar
+                  </Boton>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <label
         htmlFor="buscar-participante"
         className="relative block"
@@ -207,11 +255,7 @@ export function GrupoPage() {
         />
       </label>
 
-      {mensaje && (
-        <Card>
-          <p className="text-pagado">{mensaje}</p>
-        </Card>
-      )}
+      {mensaje && <AvisoExito>{mensaje}</AvisoExito>}
 
       {cargando && (
         <p className="text-texto-suave">Cargando participantes...</p>
@@ -377,34 +421,11 @@ export function GrupoPage() {
                         <p className="text-caption text-texto-suave">
                           {p.hijos.map((hijo) => hijo.nombre).join(' · ')}
                         </p>
-                        {usuario?.rol === 'ADMINISTRADOR' &&
-                          p.hijos.map((hijo, indice) => hijo.fechaNacimientoSolicitada && (
-                            <div
-                              key={`${hijo.nombre}-${indice}`}
-                              className="mt-3 rounded-control border border-borde bg-pendiente-bg p-3"
-                            >
-                              <p className="text-body font-semibold text-pendiente">
-                                {hijo.nombre}: {hijo.fechaNacimiento.split('-').reverse().join('/')}
-                                {' → '}
-                                {hijo.fechaNacimientoSolicitada.split('-').reverse().join('/')}
-                              </p>
-                              <div className="mt-2 flex gap-2">
-                                <Boton
-                                  disabled={guardando}
-                                  onClick={() => void resolverSolicitud(p.id, indice, true)}
-                                >
-                                  Aprobar
-                                </Boton>
-                                <Boton
-                                  variante="secundario"
-                                  disabled={guardando}
-                                  onClick={() => void resolverSolicitud(p.id, indice, false)}
-                                >
-                                  Rechazar
-                                </Boton>
-                              </div>
-                            </div>
-                          ))}
+                        {usuario?.rol === 'ADMINISTRADOR' && p.hijos.some((hijo) => hijo.fechaNacimientoSolicitada) && (
+                          <span className="mt-2 inline-flex rounded-full bg-pendiente-bg px-3 py-1 text-caption font-bold text-pendiente">
+                            Cambio de fecha pendiente: revisalo arriba
+                          </span>
+                        )}
                       </div>
                     </div>
                   )}

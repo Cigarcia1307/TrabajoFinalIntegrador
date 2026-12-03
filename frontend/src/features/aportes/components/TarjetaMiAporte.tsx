@@ -1,4 +1,4 @@
-import { Gift } from 'lucide-react'
+import { CalendarX, Gift } from 'lucide-react'
 import { AvatarCumpleanero, Boton, Card, PillEstado } from '../../../components/ui'
 import { cantidadConUnidad, formatearARS, formatearFechaCorta, formatearFechaLarga } from '../../../lib/formato'
 import { useMiAporte, type DatosMiAporte } from '../hooks/useMiAporte'
@@ -57,9 +57,12 @@ export function TarjetaMiAporte({ colectaId }: { colectaId: string }) {
             !d.aporte.pagado &&
             d.aporte.participa !== false &&
             vencioPlazoPago(d.colecta.fechaCumpleanos) && (
-              <p role="status" className="rounded-control bg-pendiente-bg p-3 text-caption text-pendiente">
+              <p role="status" className="flex gap-2 rounded-control border border-error/30 bg-error-bg p-3 text-caption text-error">
+                <CalendarX size={16} className="mt-0.5 shrink-0" aria-hidden />
+                <span>
                 El plazo sugerido venció el {formatearFechaCorta(fechaLimitePagoISO(d.colecta.fechaCumpleanos))}.
                 La colecta sigue abierta: todavía podés transferir y avisarle al recaudador para que registre el pago.
+                </span>
               </p>
             )}
           <Estados datos={d} />

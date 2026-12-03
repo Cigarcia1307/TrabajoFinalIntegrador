@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { MessageCircle } from 'lucide-react'
 import { AvatarCumpleanero, Boton, Card, PillEstado, type Estado } from '../../../components/ui'
 import { formatearARS, formatearFechaCorta, formatearFechaLarga } from '../../../lib/formato'
 import type { Aporte } from '../../../types/api'
@@ -123,9 +124,15 @@ const esFaltante = (a: Aporte) => !a.pagado && a.participa !== false
  */
 function RecordatorioGrupo({ texto }: { texto: string }) {
   return (
-    <section aria-labelledby="titulo-recordatorio" className="flex flex-col gap-3 rounded-control bg-crema p-4">
+    <section
+      aria-labelledby="titulo-recordatorio"
+      className="flex flex-col gap-3 rounded-control border border-confeti-lila/60 bg-confeti-lila/15 p-4"
+    >
       <div>
-        <h3 id="titulo-recordatorio" className="font-extrabold">
+        <h3 id="titulo-recordatorio" className="flex items-center gap-2 font-extrabold">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-confeti-lila/40">
+            <MessageCircle size={16} aria-hidden />
+          </span>
           Recordatorio para el grupo
         </h3>
         <p className="text-caption text-texto-suave">

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { avisarCambioAporte, useCambiosAporte } from '../lib/cambiosAporte'
 import {
   actualizarAporte,
   estaCongelado,
@@ -86,6 +87,8 @@ function buscarIndice(indices: Indice[], id: IndiceId): Indice {
 export function useMiAporte(colectaId: string) {
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' })
   const [version, setVersion] = useState(0)
+  const recargar = useCallback(() => setVersion((v) => v + 1), [])
+  useCambiosAporte(colectaId, recargar)
   const [guardando, setGuardando] = useState(false)
 
   useEffect(() => {
@@ -107,7 +110,7 @@ export function useMiAporte(colectaId: string) {
       setGuardando(true)
       try {
         await actualizarAporte(colectaId, estado.datos.usuario.id, { participa })
-        setVersion((v) => v + 1)
+        avisarCambioAporte(colectaId)
       } finally {
         setGuardando(false)
       }

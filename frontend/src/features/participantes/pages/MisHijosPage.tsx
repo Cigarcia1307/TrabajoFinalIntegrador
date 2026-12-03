@@ -5,12 +5,14 @@ import { Link } from 'react-router'
 import { ArrowLeft, Cake, Plus } from 'lucide-react'
 import { obtenerUsuarioActual } from '../../../services/auth'
 import {
+    marcarAvisoFechaVisto,
     obtenerParticipante,
     agregarBeneficiario,
     solicitarCambioFechaBeneficiario,
 } from '../../../services/participantes'
 import type { Participante } from '../../../types/api'
-import { EncabezadoPagina } from '../../../components/ui'
+import { AvisoResultadoFecha } from '../components/AvisoResultadoFecha'
+import { AvisoExito, EncabezadoPagina } from '../../../components/ui'
 import {
     fechaMaximaNacimiento,
     fechaMinimaNacimiento,
@@ -29,6 +31,18 @@ export function MisHijosPage() {
     const [fechaIncompleta, setFechaIncompleta] = useState(false)
     const [mostrarErrorFecha, setMostrarErrorFecha] = useState(false)
     const errorFecha = validarFechaNacimiento(fechaNacimiento, fechaIncompleta)
+
+    async function entendido(indice: number) {
+        if (!participante) return
+        setGuardando(true)
+        try {
+            setParticipante(await marcarAvisoFechaVisto(participante.id, indice))
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'No se pudo actualizar el aviso.')
+        } finally {
+            setGuardando(false)
+        }
+    }
 
     useEffect(() => {
         let activo = true
@@ -154,11 +168,7 @@ export function MisHijosPage() {
                 </p>
             )}
 
-            {mensaje && (
-                <p role="status" className="rounded-xl bg-confeti-turquesa/25 p-3 text-tinta">
-                    {mensaje}
-                </p>
-            )}
+            {mensaje && <AvisoExito>{mensaje}</AvisoExito>}
 
             {!cargando && participante && (
                 <>
@@ -181,6 +191,13 @@ export function MisHijosPage() {
                                             ? hijo.fechaNacimiento.split('-').reverse().join('/')
                                             : 'Sin registrar'}
                                     </p>
+                                    <div className="mt-3">
+                                        <AvisoResultadoFecha
+                                            hijo={hijo}
+                                            guardando={guardando}
+                                            onEntendido={() => void entendido(indice)}
+                                        />
+                                    </div>
                                     {hijo.fechaNacimientoSolicitada && (
                                         <p className="mt-2 rounded-xl bg-pendiente-bg p-3 text-body text-pendiente">
                                             Cambio solicitado:{' '}

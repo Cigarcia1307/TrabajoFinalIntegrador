@@ -20,8 +20,20 @@ public class Beneficiario {
     @Field("fecha_nacimiento_solicitada")
     private LocalDate fechaNacimientoSolicitada;
 
+    /**
+     * Cómo terminó el último pedido de cambio de fecha: "APROBADA" o "RECHAZADA".
+     * Sirve para avisarle a la familia; queda en null cuando ya lo vio o cuando hace un pedido nuevo.
+     */
+    @Field("resultado_ultima_solicitud")
+    private String resultadoUltimaSolicitud;
+
+    /** La fecha que se había pedido en ese último pedido (para mostrarla en el aviso). */
+    @Field("fecha_ultima_solicitud")
+    private LocalDate fechaUltimaSolicitud;
+
     public Beneficiario(String nombre, LocalDate fechaNacimiento) {
-        this(nombre, fechaNacimiento, null);
+        this.nombre = nombre;
+        this.fechaNacimiento = fechaNacimiento;
     }
 
 }

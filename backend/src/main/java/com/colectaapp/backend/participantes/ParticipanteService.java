@@ -16,6 +16,9 @@ import java.util.List;
 @Service
 public class ParticipanteService {
 
+    static final String APROBADA = "APROBADA";
+    static final String RECHAZADA = "RECHAZADA";
+
     /** Edad máxima de un beneficiario: la rueda es de chicos en edad escolar. */
     static final int EDAD_MAXIMA_BENEFICIARIO = 18;
 
@@ -105,6 +108,7 @@ public class ParticipanteService {
             beneficiario.setFechaNacimientoSolicitada(null);
         } else {
             beneficiario.setFechaNacimientoSolicitada(fechaSolicitada);
+            limpiarAviso(beneficiario);
         }
         return repository.save(participante);
     }
@@ -121,6 +125,8 @@ public class ParticipanteService {
         sincronizarFechaColecta(participante, beneficiario, fechaSolicitada);
         beneficiario.setFechaNacimiento(fechaSolicitada);
         beneficiario.setFechaNacimientoSolicitada(null);
+        beneficiario.setResultadoUltimaSolicitud(APROBADA);
+        beneficiario.setFechaUltimaSolicitud(fechaSolicitada);
         return repository.save(participante);
     }
 
@@ -131,8 +137,23 @@ public class ParticipanteService {
         if (beneficiario.getFechaNacimientoSolicitada() == null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "No hay un cambio de fecha pendiente");
         }
+        beneficiario.setResultadoUltimaSolicitud(RECHAZADA);
+        beneficiario.setFechaUltimaSolicitud(beneficiario.getFechaNacimientoSolicitada());
         beneficiario.setFechaNacimientoSolicitada(null);
         return repository.save(participante);
+    }
+
+    /** La familia ya vio cómo terminó su pedido: se deja de avisar. */
+    public Participante marcarAvisoFechaVisto(String id, int indice, String emailUsuario) {
+        exigirPropietarioOAdministrador(id, emailUsuario);
+        Participante participante = buscarPorId(id);
+        limpiarAviso(obtenerBeneficiario(participante, indice));
+        return repository.save(participante);
+    }
+
+    private void limpiarAviso(Beneficiario beneficiario) {
+        beneficiario.setResultadoUltimaSolicitud(null);
+        beneficiario.setFechaUltimaSolicitud(null);
     }
 
     private void sincronizarCambiosAdministrativos(
@@ -165,6 +186,7 @@ public class ParticipanteService {
             exigirFecha(enviado.getFechaNacimiento());
             if (!actual.getFechaNacimiento().equals(enviado.getFechaNacimiento())) {
                 actual.setFechaNacimientoSolicitada(enviado.getFechaNacimiento());
+                limpiarAviso(actual);
             }
         }
     }
