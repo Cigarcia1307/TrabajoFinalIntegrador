@@ -178,6 +178,68 @@ class ParticipanteServiceTest {
     }
 
     @Test
+    void alAprobarQuedaElAvisoParaLaFamilia() {
+        Beneficiario hijo = new Beneficiario("Hijo", LocalDate.of(2018, 4, 12));
+        hijo.setFechaNacimientoSolicitada(LocalDate.of(2018, 5, 2));
+        carlos.getHijos().add(hijo);
+        when(cicloRepository.findAll()).thenReturn(List.of());
+
+        service.aprobarCambioFecha(CARLOS_ID, 0, ADMIN_EMAIL);
+
+        assertThat(hijo.getResultadoUltimaSolicitud()).isEqualTo(ParticipanteService.APROBADA);
+        assertThat(hijo.getFechaUltimaSolicitud()).isEqualTo(LocalDate.of(2018, 5, 2));
+    }
+
+    @Test
+    void alRechazarQuedaElAvisoYLaFechaNoCambia() {
+        Beneficiario hijo = new Beneficiario("Hijo", LocalDate.of(2018, 4, 12));
+        hijo.setFechaNacimientoSolicitada(LocalDate.of(2018, 5, 2));
+        carlos.getHijos().add(hijo);
+
+        service.rechazarCambioFecha(CARLOS_ID, 0, ADMIN_EMAIL);
+
+        assertThat(hijo.getFechaNacimiento()).isEqualTo(LocalDate.of(2018, 4, 12));
+        assertThat(hijo.getFechaNacimientoSolicitada()).isNull();
+        assertThat(hijo.getResultadoUltimaSolicitud()).isEqualTo(ParticipanteService.RECHAZADA);
+        assertThat(hijo.getFechaUltimaSolicitud()).isEqualTo(LocalDate.of(2018, 5, 2));
+    }
+
+    @Test
+    void laFamiliaMarcaElAvisoComoVisto() {
+        Beneficiario hijo = new Beneficiario("Hijo", LocalDate.of(2018, 4, 12));
+        hijo.setResultadoUltimaSolicitud(ParticipanteService.RECHAZADA);
+        hijo.setFechaUltimaSolicitud(LocalDate.of(2018, 5, 2));
+        carlos.getHijos().add(hijo);
+
+        service.marcarAvisoFechaVisto(CARLOS_ID, 0, CARLOS_EMAIL);
+
+        assertThat(hijo.getResultadoUltimaSolicitud()).isNull();
+        assertThat(hijo.getFechaUltimaSolicitud()).isNull();
+    }
+
+    @Test
+    void otraFamiliaNoPuedeMarcarElAviso() {
+        maria.getHijos().add(new Beneficiario("Hija", LocalDate.of(2018, 4, 12)));
+
+        assertThatThrownBy(() -> service.marcarAvisoFechaVisto(MARIA_ID, 0, CARLOS_EMAIL))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(error -> assertThat(estado(error)).isEqualTo(HttpStatus.FORBIDDEN.value()));
+    }
+
+    @Test
+    void unPedidoNuevoBorraElAvisoAnterior() {
+        Beneficiario hijo = new Beneficiario("Hijo", LocalDate.of(2018, 4, 12));
+        hijo.setResultadoUltimaSolicitud(ParticipanteService.RECHAZADA);
+        hijo.setFechaUltimaSolicitud(LocalDate.of(2018, 5, 2));
+        carlos.getHijos().add(hijo);
+
+        service.solicitarCambioFecha(CARLOS_ID, 0, LocalDate.of(2018, 6, 1), CARLOS_EMAIL);
+
+        assertThat(hijo.getFechaNacimientoSolicitada()).isEqualTo(LocalDate.of(2018, 6, 1));
+        assertThat(hijo.getResultadoUltimaSolicitud()).isNull();
+    }
+
+    @Test
     void aprobarCambioActualizaFechaYDescongelaSiTodaviaNoHuboAportes() {
         Beneficiario hijo = new Beneficiario("Hijo", LocalDate.of(2018, 4, 12));
         hijo.setFechaNacimientoSolicitada(LocalDate.of(2018, 5, 2));

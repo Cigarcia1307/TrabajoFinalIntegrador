@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { LogOut, Mail, ShieldCheck, UserRound } from 'lucide-react'
-import { Boton, Card, EncabezadoPagina } from '../../../components/ui'
+import { AvisoExito, Boton, Card, EncabezadoPagina } from '../../../components/ui'
 import {
   obtenerUsuarioActual,
   cerrarSesion,
@@ -133,7 +133,7 @@ export function PerfilPage() {
             </label>
 
             {mensaje && (
-              <p role="status" className="rounded-control bg-pagado-bg p-3 text-caption font-bold text-pagado">{mensaje}</p>
+              <AvisoExito>{mensaje}</AvisoExito>
             )}
 
             {error && (

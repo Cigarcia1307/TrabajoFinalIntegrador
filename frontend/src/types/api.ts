@@ -30,6 +30,10 @@ export interface Beneficiario {
   nombre: string
   fechaNacimiento: string
   fechaNacimientoSolicitada?: string | null
+  /** Cómo terminó el último pedido de cambio de fecha, mientras la familia no lo vio. */
+  resultadoUltimaSolicitud?: 'APROBADA' | 'RECHAZADA' | null
+  /** La fecha que se había pedido en ese último pedido. */
+  fechaUltimaSolicitud?: string | null
 }
 
 /** Participante.java — colección `padres` */

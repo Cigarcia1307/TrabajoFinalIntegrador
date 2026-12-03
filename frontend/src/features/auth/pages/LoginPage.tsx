@@ -1,8 +1,8 @@
 
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { UserRound } from 'lucide-react'
 import { FondoConfeti } from '../../../components/marca/FondoConfeti'
+import { GrupoFamilias } from '../../../components/marca/GrupoFamilias'
 import { LogoRueda } from '../../../components/marca/LogoRueda'
 import { Boton, CampoContrasena, Card } from '../../../components/ui'
 import { iniciarSesion } from '../../../services/auth'
@@ -33,12 +33,14 @@ export function LoginPage() {
     <FondoConfeti>
       <LogoRueda />
 
-      <Card className="w-full shadow-elevado">
+      <Card
+        className="w-full"
+        // Sombra más marcada que la del resto de las cards: es la pieza principal de la pantalla.
+        style={{ boxShadow: '0 2px 6px rgb(46 39 36 / 0.08), 0 18px 44px rgb(46 39 36 / 0.16)' }}
+      >
         <form onSubmit={handleSubmit} className="flex flex-col gap-5 p-2 sm:p-4">
           <div className="flex flex-col items-center gap-3 text-center">
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-confeti-lila text-tinta">
-              <UserRound size={28} aria-hidden />
-            </span>
+            <GrupoFamilias />
             <p className="text-caption font-bold uppercase tracking-widest text-texto-suave">
               Sigamos celebrando
             </p>

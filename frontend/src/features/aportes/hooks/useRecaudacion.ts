@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { avisarCambioAporte, useCambiosAporte } from '../lib/cambiosAporte'
 import {
   ErrorApi,
   actualizarAporte,
@@ -67,6 +68,8 @@ async function cargar(colectaId: string): Promise<DatosRecaudacion> {
 export function useRecaudacion(colectaId: string) {
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' })
   const [version, setVersion] = useState(0)
+  const recargar = useCallback(() => setVersion((v) => v + 1), [])
+  useCambiosAporte(colectaId, recargar)
   const [guardandoId, setGuardandoId] = useState<string | null>(null)
   const [errorAccion, setErrorAccion] = useState<string | null>(null)
 
@@ -96,7 +99,7 @@ export function useRecaudacion(colectaId: string) {
       setErrorAccion(null)
       try {
         await actualizarAporte(colectaId, padreId, { pagado })
-        setVersion((v) => v + 1)
+        avisarCambioAporte(colectaId)
       } catch (e) {
         setErrorAccion(e instanceof Error ? e.message : 'No se pudo registrar el pago')
       } finally {

@@ -30,7 +30,7 @@ export function IndiceVigenteCard({ datos, vigente }: { datos: DatosIndices; vig
         </span>
       </div>
       {cotizacion && (
-        <p className="rounded-control bg-crema p-3 text-caption">
+        <p className="rounded-control border border-confeti-cielo/70 bg-confeti-cielo/15 p-3 text-caption">
           <span className="font-bold tabular-nums">≈ {formatearARS(vigente.cantidadUnidades * cotizacion.valorUnitarioArs)}</span> por
           persona con el valor de hoy ({cantidadConUnidad(1, indice.unidad, indice.unidadPlural)} ={' '}
           <span className="tabular-nums">{formatearARS(cotizacion.valorUnitarioArs)}</span> al{' '}

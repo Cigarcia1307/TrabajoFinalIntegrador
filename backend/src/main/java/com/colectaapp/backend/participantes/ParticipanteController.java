@@ -81,6 +81,14 @@ public class ParticipanteController {
         return service.rechazarCambioFecha(id, indice, jwt.getSubject());
     }
 
+    @PatchMapping("/{id}/beneficiarios/{indice}/aviso-visto")
+    public Participante marcarAvisoFechaVisto(
+            @PathVariable String id,
+            @PathVariable int indice,
+            @AuthenticationPrincipal Jwt jwt) {
+        return service.marcarAvisoFechaVisto(id, indice, jwt.getSubject());
+    }
+
     public record SolicitudCambioFecha(java.time.LocalDate fechaNacimiento) {
     }
 }

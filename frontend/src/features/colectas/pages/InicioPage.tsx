@@ -12,6 +12,8 @@ import {
 } from 'lucide-react'
 import { LogoRueda } from '../../../components/marca/LogoRueda'
 import { PrimerosPasos } from '../components/PrimerosPasos'
+import { AvisoPedidos } from '../components/AvisoPedidos'
+import { AvisosFamilia } from '../components/AvisosFamilia'
 
 export function InicioPage() {
   const navigate = useNavigate()
@@ -66,6 +68,10 @@ export function InicioPage() {
 
   return (
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 p-4 md:p-8">
+
+        {/* Pedidos que esperan al organizador: lo primero que ve al entrar */}
+        <AvisoPedidos />
+        <AvisosFamilia />
 
         {/* Bienvenida */}
         <section className="relative overflow-hidden rounded-panel bg-confeti-mostaza/55 p-7 md:p-10">

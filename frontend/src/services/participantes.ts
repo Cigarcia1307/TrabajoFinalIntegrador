@@ -128,6 +128,8 @@ export async function aprobarCambioFechaBeneficiario(
   if (!beneficiario.fechaNacimientoSolicitada) {
     throw new Error('No hay un cambio de fecha pendiente.')
   }
+  beneficiario.resultadoUltimaSolicitud = 'APROBADA'
+  beneficiario.fechaUltimaSolicitud = beneficiario.fechaNacimientoSolicitada
   beneficiario.fechaNacimiento = beneficiario.fechaNacimientoSolicitada
   beneficiario.fechaNacimientoSolicitada = null
   return responder(participante)
@@ -146,6 +148,22 @@ export async function rechazarCambioFechaBeneficiario(
   const participante = participantes.find((p) => p.id === id)
   const beneficiario = participante?.hijos[indice]
   if (!participante || !beneficiario) throw noEncontrado('Beneficiario')
+  beneficiario.resultadoUltimaSolicitud = 'RECHAZADA'
+  beneficiario.fechaUltimaSolicitud = beneficiario.fechaNacimientoSolicitada
   beneficiario.fechaNacimientoSolicitada = null
+  return responder(participante)
+}
+
+/** PATCH .../aviso-visto — la familia ya vio cómo terminó su pedido de cambio de fecha. */
+export async function marcarAvisoFechaVisto(id: string, indice: number): Promise<Participante> {
+  if (!USAR_MOCKS) {
+    return api.patch<Participante>(`/api/participantes/${id}/beneficiarios/${indice}/aviso-visto`)
+  }
+
+  const participante = participantes.find((p) => p.id === id)
+  const beneficiario = participante?.hijos[indice]
+  if (!participante || !beneficiario) throw noEncontrado('Beneficiario')
+  beneficiario.resultadoUltimaSolicitud = null
+  beneficiario.fechaUltimaSolicitud = null
   return responder(participante)
 }
