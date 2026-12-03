@@ -24,6 +24,31 @@ export function obtenerToken(): string | null {
   }
 }
 
+/** Mensajes para la persona cuando el backend no manda un motivo propio. */
+const MENSAJES_POR_ESTADO: Record<number, string> = {
+  400: 'Hay datos que no son válidos. Revisalos y probá de nuevo.',
+  403: 'No tenés permiso para hacer esto.',
+  404: 'No encontramos lo que buscabas.',
+  409: 'No se pudo hacer porque entra en conflicto con otro dato.',
+}
+
+/**
+ * Convierte la respuesta de error en un texto legible. Spring responde un JSON
+ * ({ status, error, message, path }): se usa su `message` si trae uno; si no,
+ * un mensaje según el código. Nunca se muestra el JSON crudo.
+ */
+function mensajeDeError(status: number, texto: string): string {
+  try {
+    const cuerpo = JSON.parse(texto) as { message?: unknown }
+    if (typeof cuerpo.message === 'string' && cuerpo.message.trim()) return cuerpo.message
+  } catch {
+    // No era JSON: puede ser un texto plano útil.
+    if (texto && texto.length < 200 && !texto.trimStart().startsWith('<')) return texto
+  }
+  if (status >= 500) return 'Algo falló en el servidor. Probá de nuevo en un rato.'
+  return MENSAJES_POR_ESTADO[status] ?? 'No se pudo completar la acción. Probá de nuevo.'
+}
+
 async function pedir<T>(
   metodo: string,
   ruta: string,
@@ -52,10 +77,7 @@ async function pedir<T>(
 
   if (!respuesta.ok) {
     const texto = await respuesta.text().catch(() => '')
-    throw new ErrorApi(
-      respuesta.status,
-      texto || respuesta.statusText,
-    )
+    throw new ErrorApi(respuesta.status, mensajeDeError(respuesta.status, texto))
   }
 
   if (respuesta.status === 204) {

@@ -24,6 +24,11 @@
 
 server:
   port: ${PORT:8080}
+  # Manda al frontend el motivo de cada error (los textos de ResponseStatusException,
+  # pensados para la persona: "Solo podés modificar tu propia información", etc.).
+  # Nunca incluye el detalle técnico (stack trace).
+  error:
+    include-message: always
 
 spring:
   config:
