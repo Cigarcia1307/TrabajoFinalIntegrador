@@ -93,6 +93,13 @@
     @apply bg-fondo text-tinta font-sans text-body antialiased;
   }
 
+  /* Edge agrega su propio ojito a los campos de contraseña: lo ocultamos,
+     porque CampoContrasena ya tiene el suyo (si no, aparecen dos). */
+  input[type='password']::-ms-reveal,
+  input[type='password']::-ms-clear {
+    display: none;
+  }
+
   /* Foco visible y consistente en toda la app (teclado) */
   :focus-visible {
     outline: 2px solid var(--color-tinta);

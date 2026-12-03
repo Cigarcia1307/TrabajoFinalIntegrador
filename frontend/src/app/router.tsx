@@ -16,6 +16,7 @@ import { ColectaDetallePage } from '../features/colectas/pages/ColectaDetallePag
 import { MisHijosPage } from '../features/participantes/pages/MisHijosPage'
 import { MisDatosPage } from '../features/participantes/pages/MisDatosPage'
 import { VoluntariosPage } from '../features/participantes/pages/VoluntariosPage'
+import { ComoFuncionaPage } from '../features/ayuda/pages/ComoFuncionaPage'
 
 export const router = createBrowserRouter([
   {
@@ -45,6 +46,7 @@ export const router = createBrowserRouter([
           { path: 'voluntarios', element: <VoluntariosPage /> },
           { path: 'aportes', element: <MisAportesPage /> },
           { path: 'indice', element: <IndicePage /> },
+          { path: 'como-funciona', element: <ComoFuncionaPage /> },
           { path: 'diseno', element: <GuiaDisenoPage /> },
         ],
       },

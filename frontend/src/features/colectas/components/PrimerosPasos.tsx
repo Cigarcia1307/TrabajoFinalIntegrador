@@ -82,8 +82,10 @@ export function ListaPrimerosPasos({ pasos }: { pasos: Paso[] }) {
       </div>
 
       <p className="mt-2 max-w-2xl text-body text-tinta">
-        En cada cumple todas las familias ponen lo mismo, recauda la familia del cumple anterior y el
-        monto se ajusta solo con la inflación.
+        Te falta poco para estar en la rueda.{' '}
+        <Link to="/como-funciona" className="font-bold underline underline-offset-4">
+          ¿Cómo funciona?
+        </Link>
       </p>
 
       <div

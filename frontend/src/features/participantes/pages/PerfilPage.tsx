@@ -104,7 +104,7 @@ export function PerfilPage() {
               <ShieldCheck size={16} aria-hidden /> Rol
             </dt>
             <dd className="mt-1 font-bold">
-              {usuario.rol === 'ADMINISTRADOR' ? 'Administrador' : 'Participante'}
+              {usuario.rol === 'ADMINISTRADOR' ? 'Organizador/a' : 'Familia'}
             </dd>
           </div>
         </dl>
