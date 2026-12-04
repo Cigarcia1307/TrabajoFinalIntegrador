@@ -42,17 +42,20 @@ export function ColectasPage() {
   const [error, setError] = useState('')
   const [esOrganizadora, setEsOrganizadora] = useState(false)
 
-  // Sin un año elegido antes, se muestra el del ciclo activo (puede no ser el año calendario).
-  const [sinAnioGuardado] = useState(() => !sessionStorage.getItem('cicloColectas'))
+  // Años que tienen ciclo lectivo: solo esos se pueden elegir.
+  const [aniosConCiclo, setAniosConCiclo] = useState<number[]>([])
+
+  // Sin un año elegido antes (o si el guardado no tiene ciclo), se muestra el del ciclo activo.
   useEffect(() => {
-    if (!sinAnioGuardado) return
     listarCiclos()
       .then((ciclos) => {
+        const anios = ciclos.map((c) => c.anio).sort((a, b) => b - a)
+        setAniosConCiclo(anios)
         const activo = ciclos.filter((c) => c.activo).sort((a, b) => b.anio - a.anio)[0]
-        if (activo) setAnio(activo.anio)
+        setAnio((actual) => (anios.includes(actual) ? actual : (activo?.anio ?? anios[0] ?? actual)))
       })
       .catch(() => undefined)
-  }, [sinAnioGuardado])
+  }, [])
 
   useEffect(() => {
     obtenerUsuarioActual()
@@ -137,18 +140,27 @@ export function ColectasPage() {
           titulo="Colectas"
           descripcion="Cumpleaños y recaudadores del ciclo lectivo."
         >
-          <label htmlFor="ciclo" className="mb-2 block text-body font-semibold text-tinta">
-            Ciclo lectivo
-          </label>
-          <input
-            id="ciclo"
-            type="number"
-            min="2000"
-            max="2100"
-            value={anio}
-            onChange={(e) => setAnio(Number(e.target.value))}
-            className="w-32 rounded-xl border border-borde-control bg-white px-4 py-3 text-tinta outline-none focus:border-tinta"
-          />
+          {aniosConCiclo.length > 1 ? (
+            <>
+              <label htmlFor="ciclo" className="mb-2 block text-body font-semibold text-tinta">
+                Ciclo lectivo
+              </label>
+              <select
+                id="ciclo"
+                value={anio}
+                onChange={(e) => setAnio(Number(e.target.value))}
+                className="w-32 rounded-xl border border-borde-control bg-white px-4 py-3 text-tinta outline-none focus:border-tinta"
+              >
+                {aniosConCiclo.map((a) => (
+                  <option key={a} value={a}>
+                    {a}
+                  </option>
+                ))}
+              </select>
+            </>
+          ) : (
+            <p className="w-fit rounded-full bg-white/70 px-4 py-1.5 font-bold text-tinta">Ciclo lectivo {anio}</p>
+          )}
         </EncabezadoPagina>
 
         {cargando && (
