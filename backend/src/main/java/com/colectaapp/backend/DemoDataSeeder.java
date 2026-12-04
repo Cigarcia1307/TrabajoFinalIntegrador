@@ -29,7 +29,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Datos de demostración: 6 familias, la rueda 2026 con colectas en distintos estados,
+ * Datos de demostración: 6 familias, la rueda del año con colectas en distintos estados,
  * la votación cerrada y precios cargados. Se vuelven a escribir en cada arranque.
  *
  * Con el perfil "desde-cero" no se cargan: la app arranca vacía (ver InicioDesdeCero).
@@ -38,7 +38,48 @@ import java.util.Map;
 @Profile("!desde-cero")
 public class DemoDataSeeder implements CommandLineRunner {
 
-    private static final int CICLO = 2026;
+    /**
+     * Fechas de la demo relativas a hoy: así, el día que se mire, siempre hay tres colectas
+     * cerradas, una cobrándose con el plazo de pago vencido y dos por venir.
+     * Días desde "hoy" hasta cada cumple (en el orden de la rueda).
+     */
+    private static final Map<String, Integer> DIAS_HASTA_EL_CUMPLE = Map.of(
+            "Tomás", -150,
+            "Sofía", -95,
+            "Valentina", -50,
+            "Martina", -10,
+            "Benjamín", 6,
+            "Camila", 13);
+    private static final int PRIMER_CUMPLE = -150;
+    private static final int ULTIMO_CUMPLE = 13;
+    /** Edad aproximada de los chicos de la demo (un 5.º/6.º grado). */
+    private static final int EDAD = 11;
+
+    private final LocalDate hoy = LocalDate.now();
+    /**
+     * El "hoy" de la demo. Toda la rueda tiene que caer dentro de un mismo año: si hoy está muy
+     * cerca del principio o del fin del año, se corre lo justo para que entre.
+     */
+    private final LocalDate ancla = acotar(hoy);
+    private final int CICLO = ancla.getYear();
+
+    private static LocalDate acotar(LocalDate dia) {
+        LocalDate minimo = LocalDate.of(dia.getYear(), 1, 1).minusDays(PRIMER_CUMPLE);
+        LocalDate maximo = LocalDate.of(dia.getYear(), 12, 31).minusDays(ULTIMO_CUMPLE);
+        if (dia.isBefore(minimo)) {
+            return minimo;
+        }
+        return dia.isAfter(maximo) ? maximo : dia;
+    }
+
+    /** Fecha del cumple de cada chico en el ciclo de la demo. */
+    private LocalDate cumple(String nombre) {
+        return ancla.plusDays(DIAS_HASTA_EL_CUMPLE.get(nombre));
+    }
+
+    private LocalDate nacimiento(String nombre) {
+        return cumple(nombre).minusYears(EDAD);
+    }
 
     private final ParticipanteRepository participanteRepository;
     private final CicloLectivoRepository cicloRepository;
@@ -84,32 +125,32 @@ public class DemoDataSeeder implements CommandLineRunner {
         Participante juan = guardarParticipante("6a9dec18b9068acfd506196b",
                 "Juan", "Pérez", "juan.perez@gmail.com", "3511234567",
                 "juan.perez.mp", Rol.ADMINISTRADOR,
-                new Beneficiario("Tomás", LocalDate.of(2015, 3, 20)));
+                new Beneficiario("Tomás", nacimiento("Tomás")));
 
         Participante maria = guardarParticipante("6a9dfd0ab9068acfd5061971",
                 "María", "Gómez", "maria.gomez@gmail.com", "3512345678",
                 "maria.gomez.mp", Rol.PARTICIPANTE,
-                new Beneficiario("Sofía", LocalDate.of(2015, 6, 30)));
+                new Beneficiario("Sofía", nacimiento("Sofía")));
 
         Participante carlos = guardarParticipante("6a9dfd4ab9068acfd5061973",
                 "Carlos", "Fernández", "carlos.fernandez@gmail.com", "3513456789",
                 "carlos.fernandez.mp", Rol.PARTICIPANTE,
-                new Beneficiario("Valentina", LocalDate.of(2015, 9, 15)));
+                new Beneficiario("Valentina", nacimiento("Valentina")));
 
         Participante laura = guardarParticipante("6a9e10aab9068acfd5061975",
                 "Laura", "Paz", "laura.paz@gmail.com", "3514567890",
                 "laura.paz.mp", Rol.PARTICIPANTE,
-                new Beneficiario("Martina", LocalDate.of(2015, 10, 9)));
+                new Beneficiario("Martina", nacimiento("Martina")));
 
         Participante diego = guardarParticipante("6a9e10bbb9068acfd5061977",
                 "Diego", "Ríos", "diego.rios@gmail.com", "3515678901",
                 "diego.rios.mp", Rol.PARTICIPANTE,
-                new Beneficiario("Benjamín", LocalDate.of(2015, 11, 5)));
+                new Beneficiario("Benjamín", nacimiento("Benjamín")));
 
         Participante ana = guardarParticipante("6a9e10ccb9068acfd5061979",
                 "Ana", "Suárez", "ana.suarez@gmail.com", "3516789012",
                 "ana.suarez.mp", Rol.PARTICIPANTE,
-                new Beneficiario("Camila", LocalDate.of(2015, 11, 27)));
+                new Beneficiario("Camila", nacimiento("Camila")));
 
         return Map.of(
                 "juan", juan,
@@ -150,8 +191,16 @@ public class DemoDataSeeder implements CommandLineRunner {
     }
 
     private void crearCicloYColectas(Map<String, Participante> participantes) {
-        cicloRepository.findByAnio(CICLO)
+        CicloLectivo ciclo = cicloRepository.findByAnio(CICLO)
                 .orElseGet(() -> cicloRepository.save(new CicloLectivo(null, CICLO, true)));
+        // Un solo ciclo activo: si la demo pasó a otro año, el anterior queda cerrado.
+        for (CicloLectivo otro : cicloRepository.findAll()) {
+            boolean debeEstarActivo = otro.getId().equals(ciclo.getId());
+            if (otro.isActivo() != debeEstarActivo) {
+                otro.setActivo(debeEstarActivo);
+                cicloRepository.save(otro);
+            }
+        }
 
         if (!colectaRepository.existsByCicloLectivo(CICLO)) {
             colectaService.generarColectas(CICLO, participantes.get("maria").getId());
@@ -175,9 +224,14 @@ public class DemoDataSeeder implements CommandLineRunner {
                 }
             }
 
+            String nombre = colecta.getBeneficiarioNombre();
+            if (DIAS_HASTA_EL_CUMPLE.containsKey(nombre)) {
+                colecta.setFechaCumpleanos(cumple(nombre));
+            }
+
             if ("Tomás".equals(colecta.getBeneficiarioNombre())) {
                 completarColecta(colecta, "cerrada", 5600, 28000, 1, 5600,
-                        aportes, LocalDate.of(2026, 3, 18));
+                        aportes, cumple("Tomás").minusDays(2));
             } else if ("Sofía".equals(colecta.getBeneficiarioNombre())) {
                 for (Aporte aporte : aportes) {
                     if (aporte.getPadreId().equals(participantes.get("ana").getId())) {
@@ -186,17 +240,17 @@ public class DemoDataSeeder implements CommandLineRunner {
                     aporte.setParticipa(true);
                     aporte.setPagado(true);
                     aporte.setMontoPagado(6250);
-                    aporte.setFechaPago("2026-06-28");
+                    aporte.setFechaPago(cumple("Sofía").minusDays(2).toString());
                     }
                 }
                 completarColecta(colecta, "cerrada", 6250, 31250, 1, 6250,
-                        aportes, LocalDate.of(2026, 6, 28));
+                        aportes, cumple("Sofía").minusDays(2));
             } else if ("Valentina".equals(colecta.getBeneficiarioNombre())) {
                 // Rotación justa: le tocaba a María, que ya recaudó la primera como voluntaria.
                 // Pasa a Ana (último cumple). Se fija acá para las bases armadas con la regla anterior.
                 colecta.setRecaudadorId(participantes.get("ana").getId());
                 completarColecta(colecta, "cerrada", 7100, 35500, 1, 7100,
-                        aportes, LocalDate.of(2026, 9, 12));
+                        aportes, cumple("Valentina").minusDays(3));
             } else if ("Martina".equals(colecta.getBeneficiarioNombre())) {
                 for (Aporte aporte : aportes) {
                     if (aporte.getPadreId().equals(participantes.get("juan").getId())
@@ -204,7 +258,7 @@ public class DemoDataSeeder implements CommandLineRunner {
                         aporte.setParticipa(true);
                         aporte.setPagado(true);
                         aporte.setMontoPagado(7450);
-                        aporte.setFechaPago("2026-10-08");
+                        aporte.setFechaPago(cumple("Martina").minusDays(1).toString());
                     } else if (aporte.getPadreId().equals(participantes.get("maria").getId())) {
                         aporte.setParticipa(true);
                     } else if (aporte.getPadreId().equals(participantes.get("diego").getId())) {
@@ -266,13 +320,21 @@ public class DemoDataSeeder implements CommandLineRunner {
             return;
         }
         postulacionRepository.save(new PostulacionVoluntario(null, CICLO,
-                participantes.get("maria").getId(), "TITULAR", LocalDate.of(2026, 3, 1).atStartOfDay()));
+                participantes.get("maria").getId(), "TITULAR", cumple("Tomás").minusDays(30).atStartOfDay()));
         postulacionRepository.save(new PostulacionVoluntario(null, CICLO,
-                participantes.get("diego").getId(), "SUPLENTE", LocalDate.of(2026, 3, 2).atStartOfDay()));
+                participantes.get("diego").getId(), "SUPLENTE", cumple("Tomás").minusDays(29).atStartOfDay()));
     }
 
     private void crearVotacion(String adminId) {
-        if (votacionRepository.findByCicloLectivo(CICLO).isPresent()) {
+        LocalDate apertura = cumple("Tomás").minusDays(18);
+        var existente = votacionRepository.findByCicloLectivo(CICLO);
+        if (existente.isPresent()) {
+            // Se respeta lo que se votó, pero las fechas acompañan a la demo.
+            VotacionIndice votacion = existente.get();
+            votacion.setFechaApertura(apertura);
+            votacion.setFechaCierre(apertura.plusDays(7));
+            votacion.getVotos().forEach(v -> v.setFecha(apertura.plusDays(1)));
+            votacionRepository.save(votacion);
             return;
         }
 
@@ -280,45 +342,51 @@ public class DemoDataSeeder implements CommandLineRunner {
         votacion.setCicloLectivo(CICLO);
         votacion.setEstado(VotacionIndice.CERRADA);
         votacion.setCreadaPor(adminId);
-        votacion.setFechaApertura(LocalDate.of(2026, 3, 2));
-        votacion.setFechaCierre(LocalDate.of(2026, 3, 9));
+        votacion.setFechaApertura(apertura);
+        votacion.setFechaCierre(apertura.plusDays(7));
         votacion.setOpciones(List.of(
                 new VotacionIndice.Opcion("nafta_ypf", 5),
                 new VotacionIndice.Opcion("dolar_mep", 5),
                 new VotacionIndice.Opcion("cajita_feliz", 1)));
         votacion.setVotos(List.of(
-                new VotacionIndice.Voto("6a9dec18b9068acfd506196b", "nafta_ypf", LocalDate.of(2026, 3, 3)),
-                new VotacionIndice.Voto("6a9dfd0ab9068acfd5061971", "nafta_ypf", LocalDate.of(2026, 3, 4)),
-                new VotacionIndice.Voto("6a9dfd4ab9068acfd5061973", "dolar_mep", LocalDate.of(2026, 3, 5))));
+                new VotacionIndice.Voto("6a9dec18b9068acfd506196b", "nafta_ypf", apertura.plusDays(1)),
+                new VotacionIndice.Voto("6a9dfd0ab9068acfd5061971", "nafta_ypf", apertura.plusDays(2)),
+                new VotacionIndice.Voto("6a9dfd4ab9068acfd5061973", "dolar_mep", apertura.plusDays(3))));
         votacion.setIndiceElegido("nafta_ypf");
         votacion.setCantidadUnidades(5.0);
         votacionRepository.save(votacion);
     }
 
+    /**
+     * Precios cargados a mano por la organización, relativos a hoy:
+     * - Cajita Feliz: hace 20 días (se carga siempre a mano).
+     * - Nafta: hace 2 días, como respaldo de la fuente automática (que no responde).
+     * Y el precio con que se congeló el monto de cada colecta cerrada y de la que se está cobrando.
+     */
     private void crearPrecios(String adminEmail) {
-        cotizacionCargadaRepository.findFirstByIndiceOrderByFechaDesc("cajita_feliz")
-                .orElseGet(() -> cotizacionCargadaRepository.save(
-                        new CotizacionCargada(null, "cajita_feliz",
-                                LocalDate.of(2026, 11, 15), 15200, adminEmail)));
+        asegurarPrecioCargado("cajita_feliz", hoy.minusDays(20), 15200, adminEmail);
+        asegurarPrecioCargado("nafta_ypf", hoy.minusDays(2), 1490, adminEmail);
 
-        cotizacionCargadaRepository.findFirstByIndiceOrderByFechaDesc("nafta_ypf")
-                .orElseGet(() -> cotizacionCargadaRepository.save(
-                        new CotizacionCargada(null, "nafta_ypf",
-                                LocalDate.of(2026, 10, 8), 1490, adminEmail)));
+        Map<String, Double> precioAlCongelar = Map.of(
+                "Tomás", 1120.0, "Sofía", 1250.0, "Valentina", 1420.0, "Martina", 1490.0);
+        precioReferenciaRepository.deleteAll();
+        for (Colecta colecta : colectaRepository.findByCicloLectivo(CICLO)) {
+            Double precio = precioAlCongelar.get(colecta.getBeneficiarioNombre());
+            if (precio != null) {
+                precioReferenciaRepository.save(new PrecioReferencia(
+                        null, colecta.getId(), "nafta_ypf",
+                        colecta.getFechaCumpleanos().minusDays(1), precio));
+            }
+        }
+    }
 
-        if (precioReferenciaRepository.findAllByOrderByFechaDesc().isEmpty()) {
-            precioReferenciaRepository.save(new PrecioReferencia(
-                    null, "colecta-1-tomas", "nafta_ypf",
-                    LocalDate.of(2026, 3, 19), 1120));
-            precioReferenciaRepository.save(new PrecioReferencia(
-                    null, "colecta-2-sofia", "nafta_ypf",
-                    LocalDate.of(2026, 6, 29), 1250));
-            precioReferenciaRepository.save(new PrecioReferencia(
-                    null, "colecta-3-valentina", "nafta_ypf",
-                    LocalDate.of(2026, 9, 14), 1420));
-            precioReferenciaRepository.save(new PrecioReferencia(
-                    null, null, "nafta_ypf",
-                    LocalDate.of(2026, 10, 8), 1490));
+    /** Guarda un precio cargado a mano si el último es más viejo que la fecha indicada. */
+    private void asegurarPrecioCargado(String indice, LocalDate fecha, double valor, String adminEmail) {
+        boolean alDia = cotizacionCargadaRepository.findFirstByIndiceOrderByFechaDesc(indice)
+                .map(c -> !c.getFecha().isBefore(fecha))
+                .orElse(false);
+        if (!alDia) {
+            cotizacionCargadaRepository.save(new CotizacionCargada(null, indice, fecha, valor, adminEmail));
         }
     }
 }
