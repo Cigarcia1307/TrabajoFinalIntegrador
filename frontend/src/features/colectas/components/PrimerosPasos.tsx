@@ -56,11 +56,11 @@ export function PrimerosPasos() {
   }, [])
 
   if (!situacion) return null
-  return <ListaPrimerosPasos pasos={calcularPasos(situacion)} />
+  return <ListaPrimerosPasos pasos={calcularPasos(situacion)} paraOrganizacion={situacion.esAdministrador} />
 }
 
 /** Vista de la checklist (separada para poder mostrarla con cualquier situación). */
-export function ListaPrimerosPasos({ pasos }: { pasos: Paso[] }) {
+export function ListaPrimerosPasos({ pasos, paraOrganizacion = false }: { pasos: Paso[]; paraOrganizacion?: boolean }) {
   const hechos = pasos.filter((p) => p.estado === 'hecho').length
   if (hechos === pasos.length) return null
 
@@ -82,7 +82,9 @@ export function ListaPrimerosPasos({ pasos }: { pasos: Paso[] }) {
       </div>
 
       <p className="mt-2 max-w-2xl text-body text-tinta">
-        Te falta poco para estar en la rueda.{' '}
+        {paraOrganizacion
+          ? 'Te falta poco para que el grupo arranque: estos pasos dejan lista la rueda del año.'
+          : 'Te falta poco para estar en la rueda.'}{' '}
         <Link to="/como-funciona" className="font-bold underline underline-offset-4">
           ¿Cómo funciona?
         </Link>
