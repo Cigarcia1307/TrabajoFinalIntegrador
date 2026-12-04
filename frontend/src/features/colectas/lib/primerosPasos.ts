@@ -29,6 +29,14 @@ export function calcularPasos(s: SituacionGrupo): Paso[] {
   if (s.esAdministrador) {
     return [
       {
+        // La organizadora también es una familia del grado: su hijo también tiene colecta.
+        titulo: 'Cargá a tu hijo o hija',
+        descripcion: 'Vos también sos una familia del grado: con su fecha de cumpleaños entra en la rueda.',
+        estado: s.tieneHijos ? 'hecho' : 'pendiente',
+        ruta: '/mis-hijos',
+        accion: 'Cargar',
+      },
+      {
         titulo: 'Invitá a las familias',
         descripcion: 'Generá un código para cada familia y mandáselo por WhatsApp.',
         estado: s.cantidadParticipantes > 1 ? 'hecho' : 'pendiente',

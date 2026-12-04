@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { Cake, CalendarDays, Users, CircleDollarSign } from 'lucide-react'
 import type { Colecta, Participante } from '../../../types/api'
-import { listarColectas } from '../../../services/colectas'
+import { listarCiclos, listarColectas } from '../../../services/colectas'
 import { listarParticipantes } from '../../../services/participantes'
 import { obtenerUsuarioActual } from '../../../services/auth'
 import { EncabezadoPagina } from '../../../components/ui'
@@ -30,6 +30,18 @@ export function ColectasPage() {
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [esOrganizadora, setEsOrganizadora] = useState(false)
+
+  // Sin un año elegido antes, se muestra el del ciclo activo (puede no ser el año calendario).
+  const [sinAnioGuardado] = useState(() => !sessionStorage.getItem('cicloColectas'))
+  useEffect(() => {
+    if (!sinAnioGuardado) return
+    listarCiclos()
+      .then((ciclos) => {
+        const activo = ciclos.filter((c) => c.activo).sort((a, b) => b.anio - a.anio)[0]
+        if (activo) setAnio(activo.anio)
+      })
+      .catch(() => undefined)
+  }, [sinAnioGuardado])
 
   useEffect(() => {
     obtenerUsuarioActual()
