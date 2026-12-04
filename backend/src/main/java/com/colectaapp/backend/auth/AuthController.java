@@ -102,7 +102,8 @@ public class AuthController {
                                 participante.getNombre(),
                                 participante.getApellido(),
                                 participante.getRol().name(),
-                                participante.getId());
+                                participante.getId(),
+                                participante.isBienvenidaVista());
         }
 
         @PostMapping("/login")
@@ -135,7 +136,20 @@ public class AuthController {
                                 participante.getNombre(),
                                 participante.getApellido(),
                                 participante.getRol().name(),
-                                participante.getId());
+                                participante.getId(),
+                                participante.isBienvenidaVista());
+        }
+
+        /** Marca que el usuario ya vio el tutorial de bienvenida, para no mostrárselo de nuevo. */
+        @PatchMapping("/me/bienvenida")
+        @ResponseStatus(HttpStatus.NO_CONTENT)
+        public void marcarBienvenidaVista(@AuthenticationPrincipal Jwt jwt) {
+                participanteRepository.findByEmail(jwt.getSubject()).ifPresent(participante -> {
+                        if (!participante.isBienvenidaVista()) {
+                                participante.setBienvenidaVista(true);
+                                participanteRepository.save(participante);
+                        }
+                });
         }
 
         @GetMapping("/me")
@@ -157,6 +171,7 @@ public class AuthController {
                                 participante.getNombre(),
                                 participante.getApellido(),
                                 participante.getRol().name(),
-                                participante.getId());
+                                participante.getId(),
+                                participante.isBienvenidaVista());
         }
 }

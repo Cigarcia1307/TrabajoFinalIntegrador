@@ -20,6 +20,8 @@ export interface UsuarioActual {
   apellido: string
   email: string
   rol: Rol
+  /** Si ya vio el tutorial de bienvenida (se guarda en la cuenta). */
+  bienvenidaVista?: boolean
 }
 
 // ── Módulo 2 · Participantes ────────────────────────────────────────────────
