@@ -94,6 +94,15 @@ public class SecurityConfig {
                                                 .hasRole("ADMINISTRADOR")
                                                 .requestMatchers("/api/participantes/**")
                                                 .hasAnyRole("ADMINISTRADOR", "PARTICIPANTE")
+                                                // La rueda del año: verla en detalle y armarla es de la organizadora.
+                                                .requestMatchers(
+                                                                HttpMethod.POST,
+                                                                "/api/ciclos/*")
+                                                .hasRole("ADMINISTRADOR")
+                                                .requestMatchers(
+                                                                HttpMethod.GET,
+                                                                "/api/ciclos/*/rueda")
+                                                .hasRole("ADMINISTRADOR")
                                                 .requestMatchers(
                                                                 HttpMethod.POST,
                                                                 "/api/voluntarios/*")

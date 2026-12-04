@@ -24,7 +24,8 @@ import type {
  *   6. Camila    27/11  en recaudación · monto estimado (sin congelar)
  *
  * Recaudador: la 1.ª la organiza una voluntaria (María); desde la 2.ª, el padre
- * del cumpleañero anterior. El padre del cumpleañero no aporta a su colecta.
+ * del cumpleañero anterior. El turno natural de María (Valentina) pasa a Ana, la del
+ * último cumple, así nadie recauda dos veces. El padre del cumpleañero no aporta a su colecta.
  *
  * Los datos se pueden modificar durante la sesión (marcar pagos, votar); al
  * recargar la página vuelven a este estado inicial.
@@ -195,7 +196,8 @@ export const colectas: ColectaConAportes[] = [
     cantidadUnidades: 5,
     ordenEnLaRueda: 3,
     padreId: IDS.carlos,
-    recaudadorId: IDS.maria,
+    // Le tocaba a María, pero ya recaudó la primera como voluntaria: pasa a Ana (último cumple).
+    recaudadorId: IDS.ana,
     aportes: aportesIniciales(IDS.carlos, todosPagaron(IDS.carlos, 7100, '2026-09-12')),
   },
   {

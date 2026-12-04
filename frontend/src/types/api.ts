@@ -52,6 +52,35 @@ export interface Participante {
 
 export type EstadoColecta = 'en_recaudacion' | 'cerrada'
 
+/** RuedaDtos.java — GET /api/ciclos/{anio}/rueda (solo la organizadora). */
+export interface RuedaDelAnio {
+  anio: number
+  /** true si ya está armada: entonces `colectas` es la rueda real. */
+  generada: boolean
+  /** Quién recauda el primer cumple en esta vista (null si todavía no hay voluntario). */
+  voluntarioId: string | null
+  /** Familias que se postularon, el titular primero. */
+  voluntarios: { participanteId: string; nombre: string; rol: 'TITULAR' | 'SUPLENTE' }[]
+  /** Todas las familias activas, para elegir otra voluntaria. */
+  familias: { participanteId: string; nombre: string }[]
+  /** Familias sin hijos cargados: no van a tener colecta. */
+  familiasSinHijos: string[]
+  colectas: ColectaDeLaRueda[]
+}
+
+export interface ColectaDeLaRueda {
+  orden: number
+  beneficiarioNombre: string
+  fechaCumpleanos: string
+  padreId: string
+  padreNombre: string
+  recaudadorId: string | null
+  recaudadorNombre: string | null
+  esPrimeraVoluntaria: boolean
+  /** Le tocaba al voluntario y pasó a la familia del último cumple (rotación justa). */
+  turnoCedido: boolean
+}
+
 /** CicloLectivo.java */
 export interface CicloLectivo {
   id: string
