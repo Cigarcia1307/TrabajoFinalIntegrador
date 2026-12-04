@@ -133,7 +133,7 @@ public class ColectaService {
                         c.isEsPrimeraVoluntaria(), cedido));
             }
             return new RuedaResponse(anio, true, armadas.get(0).getRecaudadorId(),
-                    voluntarios, listaFamilias, sinHijos, colectas);
+                    voluntarios, listaFamilias, sinHijos, colectas, todaviaNoEmpezo(armadas));
         }
 
         String elegido = voluntarioId != null && !voluntarioId.isBlank()
@@ -149,7 +149,63 @@ public class ColectaService {
                         p.orden() == 1, p.turnoCedido()))
                 .toList();
 
-        return new RuedaResponse(anio, false, elegido, voluntarios, listaFamilias, sinHijos, colectas);
+        return new RuedaResponse(anio, false, elegido, voluntarios, listaFamilias, sinHijos, colectas, false);
+    }
+
+    /**
+     * Cambia quién recauda el primer cumple con la rueda ya armada (por ejemplo, el titular
+     * avisa que no puede y pasa el suplente). Se recalculan los recaudadores con la misma
+     * regla de rotación justa. Solo mientras ninguna colecta empezó a cobrarse.
+     */
+    public void cambiarVoluntario(int anio, String voluntarioId) {
+        List<Colecta> armadas = colectaRepository.findByCicloLectivo(anio).stream()
+                .filter(Colecta::isActivo)
+                .sorted(Comparator.comparingInt(Colecta::getOrdenEnLaRueda))
+                .toList();
+
+        if (armadas.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "La rueda de " + anio + " todavía no está armada"
+            );
+        }
+        if (!todaviaNoEmpezo(armadas)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Las colectas ya empezaron a cobrarse: el voluntario ya no se puede cambiar"
+            );
+        }
+        exigirVoluntario(voluntarioId, participanteRepository.findByActivoTrue());
+
+        List<String> padres = armadas.stream().map(Colecta::getPadreId).toList();
+        var asignacion = asignacionRecaudadorService.asignarRecaudadores(padres, voluntarioId);
+        for (int i = 0; i < armadas.size(); i++) {
+            armadas.get(i).setRecaudadorId(asignacion.recaudadores().get(i));
+            colectaRepository.save(armadas.get(i));
+        }
+    }
+
+    /** true si la rueda del año está armada y alguna colecta ya se cerró o tiene pagos. */
+    public boolean ruedaYaEmpezo(int anio) {
+        List<Colecta> armadas = colectaRepository.findByCicloLectivo(anio).stream()
+                .filter(Colecta::isActivo)
+                .toList();
+        return !armadas.isEmpty() && !todaviaNoEmpezo(armadas);
+    }
+
+    /** Quién recauda el primer cumple de la rueda armada, o null si todavía no está armada. */
+    public String recaudadorDelPrimerCumple(int anio) {
+        return colectaRepository.findByCicloLectivo(anio).stream()
+                .filter(Colecta::isActivo)
+                .min(Comparator.comparingInt(Colecta::getOrdenEnLaRueda))
+                .map(Colecta::getRecaudadorId)
+                .orElse(null);
+    }
+
+    /** Ninguna colecta cerrada ni con pagos registrados. */
+    private static boolean todaviaNoEmpezo(List<Colecta> colectas) {
+        return colectas.stream().noneMatch(c -> "cerrada".equals(c.getEstadoColecta())
+                || (c.getAportes() != null && c.getAportes().stream().anyMatch(a -> a.isPagado())));
     }
 
     /** Ordena los cumples y asigna quién recauda cada uno (sin guardar nada). */

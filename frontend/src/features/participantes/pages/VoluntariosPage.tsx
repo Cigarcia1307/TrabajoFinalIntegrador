@@ -13,11 +13,12 @@ import { listarCiclos, listarColectas } from '../../../services/colectas'
 import {
     obtenerMiPostulacion,
     postularseVoluntario,
+    cancelarPostulacion,
     type PostulacionVoluntario,
 } from '../../../services/voluntarios'
 import { ErrorApi } from '../../../services/errores'
 import type { CicloLectivo } from '../../../types/api'
-import { EncabezadoPagina } from '../../../components/ui'
+import { AvisoExito, EncabezadoPagina } from '../../../components/ui'
 
 export function VoluntariosPage() {
     const [ciclo, setCiclo] = useState<CicloLectivo | null>(null)
@@ -29,6 +30,29 @@ export function VoluntariosPage() {
         useState<PostulacionVoluntario | null>(null)
     const [error, setError] = useState('')
     const [errorPostulacion, setErrorPostulacion] = useState('')
+    const [confirmandoBaja, setConfirmandoBaja] = useState(false)
+    const [mensajeBaja, setMensajeBaja] = useState('')
+
+    async function bajarme() {
+        if (!ciclo || !postulacion) return
+        setEnviando(true)
+        setErrorPostulacion('')
+        try {
+            await cancelarPostulacion(ciclo.anio)
+            setMensajeBaja(
+                postulacion.rol === 'TITULAR'
+                    ? 'Listo, te bajaste como voluntario. Si había suplente, ahora es el titular.'
+                    : 'Listo, te bajaste como voluntario suplente.'
+            )
+            setPostulacion(null)
+            setConfirmandoBaja(false)
+        } catch (err) {
+            setErrorPostulacion(err instanceof Error ? err.message : 'No se pudo cancelar la postulación.')
+            setConfirmandoBaja(false)
+        } finally {
+            setEnviando(false)
+        }
+    }
 
     useEffect(() => {
         let activo = true
@@ -201,9 +225,9 @@ export function VoluntariosPage() {
                 {!cargando && !error && postulacion && (
                     <div
                         role="status"
-                        className="rounded-xl border border-borde bg-confeti-turquesa/25 p-5"
+                        className="rounded-xl border border-pagado/30 bg-pagado-bg p-5"
                     >
-                        <div className="mb-2 flex items-center gap-2 text-tinta">
+                        <div className="mb-2 flex items-center gap-2 text-pagado">
                             <CheckCircle2 size={24} />
                             <h3 className="font-bold">
                                 ¡Ya estás registrado como voluntario!
@@ -220,6 +244,49 @@ export function VoluntariosPage() {
                         </p>
                     </div>
                 )}
+
+                {!cargando && !error && postulacion && !confirmandoBaja && (
+                    <button
+                        type="button"
+                        onClick={() => setConfirmandoBaja(true)}
+                        className="mt-4 min-h-11 font-semibold text-tinta underline underline-offset-4"
+                    >
+                        Ya no puedo ser voluntario
+                    </button>
+                )}
+
+                {postulacion && confirmandoBaja && (
+                    <div className="mt-4 flex flex-col gap-3 rounded-xl border-2 border-tinta p-5">
+                        <p className="font-bold text-tinta">¿Te bajás como voluntario?</p>
+                        <p className="text-tinta">
+                            {postulacion.rol === 'TITULAR'
+                                ? postulacionesCerradas
+                                    ? 'El primer cumple del año lo va a recaudar el suplente en tu lugar.'
+                                    : 'El suplente pasa a ser titular y queda lugar para otro suplente.'
+                                : 'Si el titular no puede, la organización elige otra familia.'}
+                        </p>
+                        <div className="flex flex-wrap gap-3">
+                            <button
+                                type="button"
+                                onClick={() => void bajarme()}
+                                disabled={enviando}
+                                className="rounded-xl bg-tinta px-5 py-3 font-semibold text-white disabled:opacity-50"
+                            >
+                                {enviando ? 'Cancelando...' : 'Sí, bajarme'}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setConfirmandoBaja(false)}
+                                disabled={enviando}
+                                className="rounded-xl border border-borde-control px-5 py-3 font-semibold text-tinta"
+                            >
+                                No, sigo
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+                {mensajeBaja && <AvisoExito className="mb-4">{mensajeBaja}</AvisoExito>}
 
                 {errorPostulacion && (
                     <p

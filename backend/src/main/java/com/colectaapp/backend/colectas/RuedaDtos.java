@@ -17,6 +17,8 @@ public final class RuedaDtos {
      * @param voluntarios        familias que se postularon como voluntarias, en orden
      * @param familias           todas las familias activas, para elegir otra voluntaria
      * @param familiasSinHijos   familias que todavía no cargaron hijos: no van a tener colecta
+     * @param sePuedeCambiarVoluntario true si la rueda está armada pero ninguna colecta empezó a
+     *                           cobrarse: la organizadora todavía puede cambiar el voluntario
      */
     public record RuedaResponse(
             int anio,
@@ -25,7 +27,8 @@ public final class RuedaDtos {
             List<Voluntario> voluntarios,
             List<Familia> familias,
             List<String> familiasSinHijos,
-            List<ColectaDeLaRueda> colectas) {
+            List<ColectaDeLaRueda> colectas,
+            boolean sePuedeCambiarVoluntario) {
     }
 
     public record Voluntario(String participanteId, String nombre, String rol) {

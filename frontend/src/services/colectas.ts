@@ -1,7 +1,7 @@
 // Módulo 3 · Colectas (Cintia)
 import type { CicloLectivo, Colecta, RuedaDelAnio } from '../types/api'
 import { USAR_MOCKS } from './config'
-import { noEncontrado } from './errores'
+import { ErrorApi, noEncontrado } from './errores'
 import { api } from './http'
 import { ciclos, colectas, IDS, participantes, type ColectaConAportes } from './mocks/datos'
 import { responder } from './mocks/simular'
@@ -66,6 +66,17 @@ export async function armarRueda(anio: number, primerVoluntarioId: string): Prom
   return responder(undefined)
 }
 
+/** PUT /api/ciclos/{anio}/rueda/voluntario?participanteId= — con la rueda armada y sin cobros. */
+export async function cambiarVoluntarioRueda(anio: number, participanteId: string): Promise<void> {
+  if (!USAR_MOCKS) {
+    return api.put(`/api/ciclos/${anio}/rueda/voluntario?participanteId=${encodeURIComponent(participanteId)}`)
+  }
+  if (!ruedaMockArmada) {
+    throw new ErrorApi(409, 'Las colectas ya empezaron a cobrarse: el voluntario ya no se puede cambiar')
+  }
+  return responder(undefined)
+}
+
 /**
  * Mocks: con localStorage colectaapp.escenarioRueda = 'sin-rueda' se ve la vista previa
  * (como si la organizadora todavía no hubiera armado la rueda).
@@ -86,7 +97,10 @@ function ruedaMock(anio: number, voluntarioId?: string): RuedaDelAnio {
     const p = participantes.find((x) => x.id === id)
     return p ? `${p.nombre} ${p.apellido}` : null
   }
-  const voluntarios = [{ participanteId: IDS.maria, nombre: nombre(IDS.maria) ?? '', rol: 'TITULAR' as const }]
+  const voluntarios = [
+    { participanteId: IDS.maria, nombre: nombre(IDS.maria) ?? '', rol: 'TITULAR' as const },
+    { participanteId: IDS.carlos, nombre: nombre(IDS.carlos) ?? '', rol: 'SUPLENTE' as const },
+  ]
   const base = {
     anio,
     voluntarios,
@@ -100,6 +114,8 @@ function ruedaMock(anio: number, voluntarioId?: string): RuedaDelAnio {
     return {
       ...base,
       generada: true,
+      // Recién armada en esta sesión de prueba: todavía no se cobró nada.
+      sePuedeCambiarVoluntario: ruedaMockArmada,
       voluntarioId: ordenadas[0].recaudadorId,
       colectas: ordenadas.map((c, i) => ({
         orden: c.ordenEnLaRueda,
@@ -132,6 +148,7 @@ function ruedaMock(anio: number, voluntarioId?: string): RuedaDelAnio {
   return {
     ...base,
     generada: false,
+    sePuedeCambiarVoluntario: false,
     voluntarioId: elegido,
     colectas: cumples.map((c, i) => ({
       orden: i + 1,
