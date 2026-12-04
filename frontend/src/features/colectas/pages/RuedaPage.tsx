@@ -63,6 +63,8 @@ export function RuedaPage() {
       await armarRueda(anio, rueda.voluntarioId)
       setConfirmando(false)
       setArmadaRecien(true)
+      // El aviso de éxito está arriba: llevamos la pantalla hasta ahí.
+      window.scrollTo({ top: 0, behavior: 'smooth' })
       setVersion((v) => v + 1)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo armar la rueda.')
@@ -89,6 +91,10 @@ export function RuedaPage() {
   const armada = rueda?.generada ?? false
   const cedida = rueda?.colectas.find((c) => c.turnoCedido)
   const voluntarioNombre = rueda?.colectas[0]?.recaudadorNombre
+  // Quién se postuló como titular y como suplente, para marcarlo en la lista.
+  const roles: Record<string, 'TITULAR' | 'SUPLENTE'> = Object.fromEntries(
+    (rueda?.voluntarios ?? []).map((v) => [v.participanteId, v.rol]),
+  )
 
   return (
     <section className="flex flex-col gap-6">
@@ -195,6 +201,8 @@ export function RuedaPage() {
                   key={`${c.orden}-${c.beneficiarioNombre}`}
                   colecta={c}
                   ultima={i === rueda.colectas.length - 1}
+                  roles={roles}
+                  voluntarioNombre={voluntarioNombre ?? ''}
                 />
               ))}
             </ol>
@@ -246,6 +254,7 @@ export function RuedaPage() {
       {armada && (
         <Link
           to="/colectas"
+          onClick={() => anio && sessionStorage.setItem('cicloColectas', String(anio))}
           className="flex min-h-11 w-fit items-center gap-1.5 rounded-full bg-tinta px-5 font-bold text-white hover:bg-tinta-hover"
         >
           Ver las colectas
@@ -271,7 +280,21 @@ function fechaPartes(iso: string): { dia: number; mes: string } {
  * Un cumple de la rueda: tarjeta con el color del cumpleañero, unida a la siguiente
  * por una línea (la rueda avanza de un cumple al otro).
  */
-function FilaColecta({ colecta: c, ultima }: { colecta: ColectaDeLaRueda; ultima: boolean }) {
+const ETIQUETA_ROL = { TITULAR: 'Voluntario titular', SUPLENTE: 'Voluntario suplente' } as const
+
+function FilaColecta({
+  colecta: c,
+  ultima,
+  roles,
+  voluntarioNombre,
+}: {
+  colecta: ColectaDeLaRueda
+  ultima: boolean
+  roles: Record<string, 'TITULAR' | 'SUPLENTE'>
+  voluntarioNombre: string
+}) {
+  const rolFamilia = roles[c.padreId]
+  const rolRecaudador = c.recaudadorId ? roles[c.recaudadorId] : undefined
   const color = colorCumpleanero(c.orden)
   const { dia, mes } = fechaPartes(c.fechaCumpleanos)
   return (
@@ -295,8 +318,15 @@ function FilaColecta({ colecta: c, ultima }: { colecta: ColectaDeLaRueda; ultima
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="text-lead font-extrabold">{c.beneficiarioNombre}</h3>
-            <p className="text-caption text-texto-suave">
-              Familia <span className="font-bold text-tinta">{c.padreNombre}</span>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-texto-suave">
+              <span>
+                Familia <span className="font-bold text-tinta">{c.padreNombre}</span>
+              </span>
+              {rolFamilia && (
+                <span className="rounded-full bg-superficie px-2 py-0.5 font-bold text-tinta">
+                  {ETIQUETA_ROL[rolFamilia]}
+                </span>
+              )}
             </p>
           </div>
           <p
@@ -316,11 +346,13 @@ function FilaColecta({ colecta: c, ultima }: { colecta: ColectaDeLaRueda; ultima
             </span>
           </p>
           {c.esPrimeraVoluntaria && (
-            <span className="rounded-full bg-confeti-lila/50 px-2.5 py-0.5 text-caption font-bold">Voluntario</span>
+            <span className="rounded-full bg-confeti-lila/50 px-2.5 py-0.5 text-caption font-bold">
+              {rolRecaudador ? ETIQUETA_ROL[rolRecaudador] : 'Voluntario elegido por la organización'}
+            </span>
           )}
           {c.turnoCedido && (
             <span className="rounded-full bg-confeti-turquesa/50 px-2.5 py-0.5 text-caption font-bold">
-              Rotación justa
+              Rotación justa · en lugar de {voluntarioNombre}
             </span>
           )}
         </div>

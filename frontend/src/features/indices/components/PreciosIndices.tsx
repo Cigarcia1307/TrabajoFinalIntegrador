@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { CheckCircle2, Hand, TriangleAlert } from 'lucide-react'
+import { CheckCircle2, Hand, RefreshCw, TriangleAlert } from 'lucide-react'
 import { Boton, Card } from '../../../components/ui'
 import { cantidadConUnidad, formatearARS, formatearFechaCorta } from '../../../lib/formato'
 import type { CargaCotizacion, IndiceId } from '../../../types/api'
 import type { DatosIndices } from '../hooks/useIndices'
-import { estadoPrecio, necesitaCarga, type EstadoPrecio } from '../lib/estadoPrecio'
+import { AUTOMATICOS, estadoPrecio, necesitaCarga, type EstadoPrecio } from '../lib/estadoPrecio'
 
 interface Props {
   datos: DatosIndices
@@ -20,22 +20,28 @@ export function PreciosIndices({ datos, enviando, onCargar }: Props) {
   const estados = Object.fromEntries(
     datos.catalogo.map((i) => [i.id, estadoPrecio(i.id, datos.cotizaciones[i.id])]),
   ) as Record<IndiceId, EstadoPrecio>
-  // El formulario arranca en el índice que necesita atención (o en la Cajita, que siempre es manual).
-  const [indice, setIndice] = useState<IndiceId>(
-    () => datos.catalogo.find((i) => necesitaCarga(estados[i.id]))?.id ?? 'cajita_feliz',
+  // Solo el índice que eligió el grupo necesita precio al día: los otros no se usan para los montos.
+  const elegido = datos.vigente?.indice ?? null
+  const importa = (id: IndiceId) => id === elegido
+  // El formulario arranca en el índice del año si necesita un precio (o en la Cajita, que siempre es manual).
+  const [indice, setIndice] = useState<IndiceId>(() =>
+    elegido && necesitaCarga(estados[elegido]) ? elegido : (elegido ?? 'cajita_feliz'),
   )
   const [valor, setValor] = useState('')
   const numero = Number(valor)
   const valido = valor !== '' && Number.isFinite(numero) && numero > 0
-  const elegido = datos.catalogo.find((i) => i.id === indice)
+  const indiceDelFormulario = datos.catalogo.find((i) => i.id === indice)
 
   return (
     <Card className="flex flex-col gap-5">
       <header>
         <h2 className="text-h3 font-extrabold">Precios de los índices</h2>
         <p className="text-caption text-texto-suave">
-          Con estos valores se calcula el monto de cada cumple cuando se congela. El dólar y la nafta se actualizan
-          solos; solo tenés que cargarlos si dicen "Sin actualizar". La Cajita Feliz se carga siempre a mano.
+          Con el precio del índice del año se calcula el monto de cada cumple cuando se congela. El dólar y la nafta se
+          actualizan solos; la Cajita Feliz se carga siempre a mano.{' '}
+          {elegido
+            ? 'Solo tenés que estar atenta al índice del año: los otros no se usan.'
+            : 'Cuando el grupo elija el índice, acá te avisamos si hace falta cargar su precio.'}
         </p>
       </header>
 
@@ -45,8 +51,19 @@ export function PreciosIndices({ datos, enviando, onCargar }: Props) {
           return (
             <li key={i.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
               <div className="flex flex-col gap-1">
-                <p className="font-bold">{i.nombre}</p>
-                <EtiquetaEstado estado={estados[i.id]} fecha={c?.fecha} />
+                <p className="flex flex-wrap items-center gap-2 font-bold">
+                  {i.nombre}
+                  {importa(i.id) && (
+                    <span className="rounded-full bg-confeti-turquesa/40 px-2.5 py-0.5 text-caption">
+                      Índice del año
+                    </span>
+                  )}
+                </p>
+                {importa(i.id) ? (
+                  <EtiquetaEstado estado={estados[i.id]} fecha={c?.fecha} />
+                ) : (
+                  <EtiquetaInformativa indice={i.id} fecha={c?.fecha} />
+                )}
               </div>
               <p className="text-caption tabular-nums">
                 {c ? (
@@ -58,7 +75,7 @@ export function PreciosIndices({ datos, enviando, onCargar }: Props) {
                     {c.fuente === 'cargada' && ' · cargado a mano'}
                   </>
                 ) : (
-                  <span className="font-bold text-error">Sin precio</span>
+                  <span className={`font-bold ${importa(i.id) ? 'text-error' : 'text-texto-suave'}`}>Sin precio</span>
                 )}
               </p>
             </li>
@@ -95,7 +112,7 @@ export function PreciosIndices({ datos, enviando, onCargar }: Props) {
             </select>
           </label>
           <label className="flex flex-col gap-1 text-caption font-semibold">
-            Precio de 1 {elegido?.unidad ?? 'unidad'} (en pesos)
+            Precio de 1 {indiceDelFormulario?.unidad ?? 'unidad'} (en pesos)
             <input
               type="number"
               inputMode="decimal"
@@ -115,7 +132,29 @@ export function PreciosIndices({ datos, enviando, onCargar }: Props) {
   )
 }
 
-/** Estado del precio de un índice, con lo que tiene que hacer la organización. */
+/** Índice que no es el del año: solo informa de dónde sale el precio, sin pedir nada. */
+function EtiquetaInformativa({ indice, fecha }: { indice: IndiceId; fecha?: string }) {
+  const automatico = AUTOMATICOS.includes(indice)
+  const texto = automatico
+    ? fecha
+      ? `Se actualiza solo · último precio del ${formatearFechaCorta(fecha)}`
+      : 'Se actualiza solo · todavía sin precio'
+    : fecha
+      ? `Se carga a mano · último precio del ${formatearFechaCorta(fecha)}`
+      : 'Se carga a mano · todavía sin precio'
+  return (
+    <p className="inline-flex w-fit items-start gap-1.5 rounded-control bg-crema px-2.5 py-1 text-caption font-bold text-texto-suave">
+      {automatico ? (
+        <RefreshCw size={14} className="mt-0.5 shrink-0" aria-hidden />
+      ) : (
+        <Hand size={14} className="mt-0.5 shrink-0" aria-hidden />
+      )}
+      {texto}
+    </p>
+  )
+}
+
+/** Estado del precio del índice del año, con lo que tiene que hacer la organización. */
 function EtiquetaEstado({ estado, fecha }: { estado: EstadoPrecio; fecha?: string }) {
   const desde = fecha ? formatearFechaCorta(fecha) : ''
   const estilos: Record<EstadoPrecio, { clase: string; Icono: typeof CheckCircle2; texto: string }> = {
