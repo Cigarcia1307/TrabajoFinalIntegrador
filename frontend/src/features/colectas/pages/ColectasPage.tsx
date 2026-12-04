@@ -15,6 +15,17 @@ const coloresTarjetas = [
   'bg-confeti-mostaza/30',
 ]
 
+/**
+ * El mismo tono de cada tarjeta, pero opaco, para los círculos de la rueda (van sobre la
+ * línea del círculo y no tienen que dejarla ver). Mismo orden que coloresTarjetas.
+ */
+const tonosCirculos = [
+  'color-mix(in srgb, var(--color-confeti-turquesa) 25%, var(--color-fondo))',
+  'color-mix(in srgb, var(--color-confeti-coral) 20%, var(--color-fondo))',
+  'color-mix(in srgb, var(--color-confeti-lila) 25%, var(--color-fondo))',
+  'color-mix(in srgb, var(--color-confeti-mostaza) 30%, var(--color-fondo))',
+]
+
 export function ColectasPage() {
   const [anio, setAnio] = useState(() => {
     const cicloGuardado = sessionStorage.getItem('cicloColectas')
@@ -296,8 +307,9 @@ export function ColectasPage() {
                             style={{
                               left: `${x}%`,
                               top: `${y}%`,
+                              background: tonosCirculos[indice % tonosCirculos.length],
                             }}
-                            className="absolute z-20 flex h-[24%] w-[24%] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-4 border-white bg-confeti-coral/25 p-1 text-center shadow-elevado transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-tinta"
+                            className="absolute z-20 flex h-[24%] w-[24%] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-4 border-white p-1 text-center shadow-elevado transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-tinta"
                         >
                     <span className="text-caption font-bold text-tinta">
                       #{colecta.ordenEnLaRueda}
