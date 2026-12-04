@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @Service
@@ -19,8 +20,14 @@ public class ParticipanteService {
     static final String APROBADA = "APROBADA";
     static final String RECHAZADA = "RECHAZADA";
 
-    /** Edad máxima de un beneficiario: la rueda es de chicos en edad escolar. */
+    /**
+     * La rueda es para chicos de primaria y secundaria: de primer grado (cumple 6 en el año)
+     * hasta los 18. "Cumple 6 este año" deja entrar a los de primer grado que en marzo
+     * todavía tienen 5.
+     */
+    static final int EDAD_MINIMA_BENEFICIARIO = 6;
     static final int EDAD_MAXIMA_BENEFICIARIO = 18;
+    private static final DateTimeFormatter DD_MM_AAAA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final ParticipanteRepository repository;
     private final CicloLectivoRepository cicloRepository;
@@ -239,11 +246,13 @@ public class ParticipanteService {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "La fecha de nacimiento no puede ser futura");
         }
-        if (fecha.isBefore(hoy.minusYears(EDAD_MAXIMA_BENEFICIARIO))) {
+        int ultimoAnioPermitido = hoy.getYear() - EDAD_MINIMA_BENEFICIARIO;
+        if (fecha.getYear() > ultimoAnioPermitido || fecha.isBefore(hoy.minusYears(EDAD_MAXIMA_BENEFICIARIO))) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "La fecha de nacimiento no es válida: el beneficiario no puede tener más de "
-                            + EDAD_MAXIMA_BENEFICIARIO + " años");
+                    "ColectaApp es para chicos de primaria y secundaria (de 6 a 18 años): la fecha tiene que "
+                            + "estar entre el " + hoy.minusYears(EDAD_MAXIMA_BENEFICIARIO).format(DD_MM_AAAA)
+                            + " y el 31/12/" + ultimoAnioPermitido);
         }
     }
 

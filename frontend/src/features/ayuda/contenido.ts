@@ -9,10 +9,10 @@ export type ColorConfeti = 'mostaza' | 'turquesa' | 'coral' | 'lila' | 'cielo'
 
 /** Para quién es la app: se muestra junto a la idea, en la bienvenida y en el manual. */
 export const PARA_QUIEN =
-  'Para las familias de un mismo grado de la escuela, con chicos de hasta 18 años.'
+  'Para las familias de un mismo grado de la escuela, de primer grado a fin de la secundaria (de 6 a 18 años).'
 
 /** Versión corta, para etiquetas. */
-export const PARA_QUIEN_CORTO = 'Para grados de la escuela · chicos de hasta 18 años'
+export const PARA_QUIEN_CORTO = 'Para grados de primaria y secundaria · de 6 a 18 años'
 
 export const IDEA_EN_UNA_FRASE =
   'En cada cumple todas las familias ponen lo mismo, recauda la familia del cumple anterior y el monto se ajusta solo con la inflación.'
@@ -96,6 +96,7 @@ export const ROLES: Rol[] = [
       'Abre y cierra la votación de en qué se mide el regalo.',
       'Arma la rueda del año.',
       'Aprueba los cambios de fecha de cumple.',
+      'Cuida los precios en Índice: carga la Cajita Feliz y, si el dólar o la nafta dicen "Sin actualizar", carga el precio antes de cada cumple.',
     ],
     color: 'turquesa',
   },
@@ -146,7 +147,7 @@ export const PREGUNTAS: Pregunta[] = [
   {
     pregunta: '¿Para quién es ColectaApp?',
     respuesta:
-      'Para las familias de un mismo grado o curso de la escuela, de primaria o secundaria. Por eso solo se pueden cargar chicos de hasta 18 años: la fecha de nacimiento tiene que ser de los últimos 18 años.',
+      'Para las familias de un mismo grado o curso de la escuela, de primer grado a fin de la secundaria. Por eso solo se pueden cargar chicos de 6 a 18 años: los que cumplen 6 este año (aunque en marzo todavía tengan 5) y hasta los 18.',
   },
   {
     pregunta: '¿La app maneja la plata?',
@@ -171,6 +172,11 @@ export const PREGUNTAS: Pregunta[] = [
     pregunta: '¿Cómo sé que me toca recaudar?',
     respuesta:
       'Te aparece en "Mis aportes", en la sección "Colectas que recaudás". Es el cumple que viene justo después del de tu hijo.',
+  },
+  {
+    pregunta: '¿Qué pasa si un precio no se actualiza?',
+    respuesta:
+      'El dólar y la nafta se actualizan solos desde fuentes públicas. Si una deja de responder, la organización carga el precio a mano en Índice. Es importante hacerlo antes de cada cumple: el monto se fija con el precio del día hábil anterior y, si ese día no hay precio, el monto de ese cumple no se puede fijar.',
   },
   {
     pregunta: '¿Qué pasa si me sumo cuando el año ya empezó?',

@@ -3,11 +3,11 @@ import type { Cotizacion, IndiceId } from '../../../types/api'
 /**
  * Si el precio de un índice está al día o si la organización tiene que cargarlo a mano.
  *
- * - Dólar MEP y nafta se actualizan solos. Si el último precio es viejo, o si el que se está
- *   usando es uno cargado a mano, la fuente automática no está respondiendo: hay que cargarlo.
+ * - Dólar MEP y nafta se actualizan solos. Si el último precio es viejo, la fuente automática no
+ *   está respondiendo y hay que cargarlo a mano. Si ya hay uno cargado a mano reciente, está cubierto.
  * - La Cajita Feliz no tiene fuente pública: siempre se carga a mano.
  */
-export type EstadoPrecio = 'al-dia' | 'falla-automatica' | 'manual' | 'manual-viejo' | 'sin-precio'
+export type EstadoPrecio = 'al-dia' | 'respaldo-manual' | 'falla-automatica' | 'manual' | 'manual-viejo' | 'sin-precio'
 
 export const AUTOMATICOS: IndiceId[] = ['dolar_mep', 'nafta_ypf']
 
@@ -29,7 +29,9 @@ export function estadoPrecio(indice: IndiceId, c: Cotizacion | undefined, hoy = 
   if (!c) return 'sin-precio'
   const viejo = diasDesde(c.fecha, hoy) > DIAS_TOLERANCIA[indice]
   if (AUTOMATICOS.includes(indice)) {
-    return c.fuente === 'cargada' || viejo ? 'falla-automatica' : 'al-dia'
+    if (viejo) return 'falla-automatica'
+    // La fuente automática no responde, pero la organización ya cargó un precio reciente: está cubierto.
+    return c.fuente === 'cargada' ? 'respaldo-manual' : 'al-dia'
   }
   return viejo ? 'manual-viejo' : 'manual'
 }
