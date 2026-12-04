@@ -7,6 +7,7 @@ import { listarCiclos, listarColectas } from '../../../services/colectas'
 import { listarParticipantes } from '../../../services/participantes'
 import { obtenerUsuarioActual } from '../../../services/auth'
 import { EncabezadoPagina } from '../../../components/ui'
+import { etiquetaEstado } from '../lib/estadoColecta'
 
 const coloresTarjetas = [
   'bg-confeti-turquesa/25',
@@ -217,7 +218,10 @@ export function ColectasPage() {
                     <Link
                         key={colecta.id}
                         to={`/colectas/${colecta.id}`}
-                        className={`group relative block overflow-hidden rounded-3xl border border-borde p-6 shadow-sutil transition-all hover:-translate-y-1 hover:border-tinta hover:shadow-elevado ${coloresTarjetas[indice % coloresTarjetas.length]}`}
+                        className={`group relative block overflow-hidden rounded-3xl border border-borde p-6 shadow-sutil transition-all hover:-translate-y-1 hover:border-tinta hover:shadow-elevado ${coloresTarjetas[indice % coloresTarjetas.length]} ${
+                          // Las que ya pasaron quedan en gris: ya no cuentan. Al pasar el mouse recuperan el color.
+                          colecta.estadoColecta === 'cerrada' ? 'opacity-70 grayscale hover:opacity-100 hover:grayscale-0' : ''
+                        }`}
                     >
                       {/* Círculo decorativo */}
                       <div className="pointer-events-none absolute -right-9 -top-12 h-36 w-36 rounded-full bg-white/40" />
@@ -235,8 +239,8 @@ export function ColectasPage() {
                           </div>
 
                           <span className="rounded-full bg-white/80 px-3 py-1 text-caption font-semibold text-tinta">
-                      {colecta.estadoColecta.replaceAll('_', ' ')}
-                    </span>
+                            {etiquetaEstado(colecta)}
+                          </span>
                         </div>
 
                         <div className="space-y-3 text-body text-tinta">
@@ -257,13 +261,18 @@ export function ColectasPage() {
                           <div className="flex items-center gap-2">
                             <CircleDollarSign size={17} className="text-tinta" />
                             <span>
-                        Monto individual: {formatearMonto(colecta.montoIndividualPesos)}
-                      </span>
+                              Monto individual:{' '}
+                              {colecta.montoIndividualPesos > 0
+                                ? formatearMonto(colecta.montoIndividualPesos)
+                                : 'se fija el día anterior al cumple'}
+                            </span>
                           </div>
 
-                          <p className="border-t border-borde pt-3 font-semibold text-tinta">
-                            Objetivo: {formatearMonto(colecta.montoTotalObjetivo)}
-                          </p>
+                          {colecta.montoTotalObjetivo > 0 && (
+                            <p className="border-t border-borde pt-3 font-semibold text-tinta">
+                              Objetivo: {formatearMonto(colecta.montoTotalObjetivo)}
+                            </p>
+                          )}
                         </div>
 
                         <p className="mt-4 text-body font-semibold text-tinta">
@@ -321,7 +330,7 @@ export function ColectasPage() {
                               top: `${y}%`,
                               background: tonosCirculos[indice % tonosCirculos.length],
                             }}
-                            className="absolute z-20 flex h-[24%] w-[24%] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-4 border-white p-1 text-center shadow-elevado transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-tinta"
+                            className={`absolute z-20 flex h-[24%] w-[24%] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-4 border-white p-1 ${colecta.estadoColecta === 'cerrada' ? 'opacity-70 grayscale' : ''} text-center shadow-elevado transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-tinta`}
                         >
                     <span className="text-caption font-bold text-tinta">
                       #{colecta.ordenEnLaRueda}
