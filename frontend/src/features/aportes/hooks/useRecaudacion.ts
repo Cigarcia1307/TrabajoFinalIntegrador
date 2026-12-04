@@ -35,6 +35,7 @@ type Estado =
 
 /** Orden de la lista: primero lo que requiere acción del recaudador. */
 function prioridad(a: Aporte): number {
+  if (a.participa === true && !a.pagado && a.transferenciaInformadaEl) return -1 // avisó que transfirió: a confirmar
   if (a.participa === true && !a.pagado) return 0 // pendiente de pago
   if (a.participa === null) return 1 // sin responder
   if (a.pagado) return 2 // pagado

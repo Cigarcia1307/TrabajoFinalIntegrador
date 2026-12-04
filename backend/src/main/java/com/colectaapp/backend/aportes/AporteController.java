@@ -1,5 +1,6 @@
 package com.colectaapp.backend.aportes;
 
+import com.colectaapp.backend.aportes.AportesDtos.AvisoTransferencia;
 import com.colectaapp.backend.aportes.AportesDtos.CambioAporte;
 import com.colectaapp.backend.aportes.AportesDtos.ResumenColecta;
 import com.colectaapp.backend.colectas.Colecta;
@@ -44,6 +45,17 @@ public class AporteController {
             @RequestBody CambioAporte cambio,
             @AuthenticationPrincipal Jwt jwt) {
         return aporteService.actualizar(colectaId, padreId, cambio, jwt.getSubject());
+    }
+
+    /** La familia avisa que transfirió; el recaudador después lo confirma. */
+    @PostMapping("/aportes/{padreId}/transferencia")
+    public Aporte informarTransferencia(
+            @PathVariable String colectaId,
+            @PathVariable String padreId,
+            @RequestBody(required = false) AvisoTransferencia aviso,
+            @AuthenticationPrincipal Jwt jwt) {
+        return aporteService.informarTransferencia(
+                colectaId, padreId, aviso == null ? null : aviso.numeroOperacion(), jwt.getSubject());
     }
 
     /** Solo el recaudador. */

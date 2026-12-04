@@ -3,7 +3,7 @@ import type { Aporte, CambioAporte, Colecta, ResumenColecta } from '../types/api
 import { USAR_MOCKS } from './config'
 import { ErrorApi, noEncontrado, prohibido } from './errores'
 import { api } from './http'
-import { colectas, type ColectaConAportes } from './mocks/datos'
+import { colectas, roles, type ColectaConAportes } from './mocks/datos'
 import { idUsuarioMock } from './mocks/sesion'
 import { responder } from './mocks/simular'
 
@@ -32,7 +32,8 @@ export async function obtenerAportes(colectaId: string): Promise<Aporte[]> {
 
   const c = buscarColecta(colectaId)
   const usuario = idUsuarioMock()
-  const visibles = esRecaudador(c, usuario) ? c.aportes : c.aportes.filter((a) => a.padreId === usuario)
+  const veTodos = esRecaudador(c, usuario) || roles[usuario] === 'ADMINISTRADOR'
+  const visibles = veTodos ? c.aportes : c.aportes.filter((a) => a.padreId === usuario)
   return responder(visibles)
 }
 
@@ -58,8 +59,14 @@ export async function actualizarAporte(
   const usuario = idUsuarioMock()
   const recaudador = esRecaudador(c, usuario)
 
-  if (!recaudador && padreId !== usuario) throw prohibido('Solo podés modificar tu propio aporte')
-  if (cambio.pagado !== undefined && !recaudador) throw prohibido('Solo el recaudador registra pagos')
+  const actual = c.aportes.find((a) => a.padreId === padreId)
+  const anulacion = cambio.pagado === false && actual?.pagado === true
+  if (anulacion && roles[usuario] !== 'ADMINISTRADOR')
+    throw prohibido('Un pago confirmado solo lo puede anular la organización')
+  if (!anulacion && !recaudador && padreId !== usuario) throw prohibido('Solo podés modificar tu propio aporte')
+  if (!anulacion && cambio.pagado !== undefined && !recaudador) throw prohibido('Solo el recaudador registra pagos')
+  if (cambio.participa !== undefined && actual?.pagado)
+    throw new ErrorApi(409, 'El pago ya está confirmado: para cambiarlo, hablá con la organización')
   if (c.estadoColecta === 'cerrada') throw prohibido('La colecta ya está cerrada')
   if (cambio.pagado === true && c.montoIndividualPesos <= 0)
     throw new ErrorApi(409, 'El monto todavía no está congelado: no se pueden registrar pagos')
@@ -72,6 +79,8 @@ export async function actualizarAporte(
     if (!cambio.participa) Object.assign(aporte, { pagado: false, montoPagado: 0, fechaPago: null })
   }
   if (cambio.pagado !== undefined) {
+    if (anulacion) Object.assign(aporte, { pagoAnuladoEl: new Date().toLocaleDateString('en-CA'), transferenciaInformadaEl: null })
+    else if (cambio.pagado) aporte.pagoAnuladoEl = null
     aporte.pagado = cambio.pagado
     aporte.participa = cambio.pagado ? true : aporte.participa
     aporte.montoPagado = cambio.pagado ? c.montoIndividualPesos : 0
@@ -103,6 +112,30 @@ export async function cerrarColecta(colectaId: string): Promise<Colecta> {
   const copia: Partial<typeof c> = { ...c }
   delete copia.aportes
   return responder(copia as Colecta)
+}
+
+/**
+ * POST /api/colectas/{id}/aportes/{padreId}/transferencia
+ * La familia avisa que transfirió; el pago queda pendiente de que el recaudador lo confirme.
+ */
+export async function informarTransferencia(
+  colectaId: string,
+  padreId: string,
+  numeroOperacion: string,
+): Promise<Aporte> {
+  if (!USAR_MOCKS) {
+    return api.post(`/api/colectas/${colectaId}/aportes/${padreId}/transferencia`, { numeroOperacion })
+  }
+  const c = buscarColecta(colectaId)
+  if (padreId !== idUsuarioMock()) throw prohibido('Solo podés avisar tu propia transferencia')
+  const aporte = c.aportes.find((a) => a.padreId === padreId)
+  if (!aporte) throw noEncontrado('Aporte')
+  Object.assign(aporte, {
+    participa: true,
+    transferenciaInformadaEl: new Date().toLocaleDateString('en-CA'),
+    numeroOperacion: numeroOperacion.trim() || null,
+  })
+  return responder(aporte)
 }
 
 /** GET /api/colectas/{id}/resumen — solo el recaudador. */

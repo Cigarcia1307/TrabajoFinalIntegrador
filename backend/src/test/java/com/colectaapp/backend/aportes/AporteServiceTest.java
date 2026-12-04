@@ -2,6 +2,7 @@ package com.colectaapp.backend.aportes;
 
 import com.colectaapp.backend.aportes.AportesDtos.CambioAporte;
 import com.colectaapp.backend.aportes.AportesDtos.ResumenColecta;
+import com.colectaapp.backend.auth.Rol;
 import com.colectaapp.backend.colectas.Colecta;
 import com.colectaapp.backend.colectas.ColectaRepository;
 import com.colectaapp.backend.participantes.Participante;
@@ -78,6 +79,9 @@ class AporteServiceTest {
         p.setId(id);
         p.setEmail(email(id));
         p.setActivo(true);
+        if (ADMIN.equals(id)) {
+            p.setRol(Rol.ADMINISTRADOR);   // el padre de Tomás es además la organización
+        }
         return p;
     }
 
@@ -147,9 +151,17 @@ class AporteServiceTest {
         @Test
         @DisplayName("el padre del cumpleañero no tiene aporte en la colecta de su hijo")
         void padreDelCumpleaneroNoAporta() {
+            List<Aporte> aportes = service.obtenerAportes(COLECTA, email(CARLOS));
+
+            assertThat(aportes).extracting(Aporte::getPadreId).doesNotContain(ADMIN);
+        }
+
+        @Test
+        @DisplayName("la organización ve los aportes de todos (es la que puede anular un pago)")
+        void organizacionVeTodos() {
             List<Aporte> aportes = service.obtenerAportes(COLECTA, email(ADMIN));
 
-            assertThat(aportes).isEmpty();
+            assertThat(aportes).hasSize(2);
         }
 
         @Test
@@ -211,15 +223,25 @@ class AporteServiceTest {
         }
 
         @Test
-        @DisplayName("deshacer un pago lo deja pendiente y sin monto")
-        void deshacerPago() {
+        @DisplayName("un pago confirmado queda trabado: el recaudador no lo puede deshacer (403)")
+        void recaudadorNoDeshacePago() {
             service.actualizar(COLECTA, MARIA, new CambioAporte(null, true), email(CARLOS));
 
-            Aporte aporte = service.actualizar(COLECTA, MARIA, new CambioAporte(null, false), email(CARLOS));
+            assertThatThrownBy(() -> service.actualizar(COLECTA, MARIA, new CambioAporte(null, false), email(CARLOS)))
+                    .satisfies(e -> assertThat(estado(e)).isEqualTo(403));
+        }
+
+        @Test
+        @DisplayName("la organización anula un pago confirmado: queda pendiente y registrado cuándo se anuló")
+        void organizacionAnulaPago() {
+            service.actualizar(COLECTA, MARIA, new CambioAporte(null, true), email(CARLOS));
+
+            Aporte aporte = service.actualizar(COLECTA, MARIA, new CambioAporte(null, false), email(ADMIN));
 
             assertThat(aporte.isPagado()).isFalse();
             assertThat(aporte.getMontoPagado()).isZero();
             assertThat(aporte.getFechaPago()).isNull();
+            assertThat(aporte.getPagoAnuladoEl()).isNotNull();
         }
     }
 
@@ -244,15 +266,30 @@ class AporteServiceTest {
         }
 
         @Test
-        @DisplayName("si alguien que pagó decide no participar, su pago se anula")
-        void noParticiparAnulaPago() {
+        @DisplayName("si ya tiene el pago confirmado, no puede cambiar su participación (409)")
+        void conPagoConfirmadoNoCambiaParticipacion() {
             service.actualizar(COLECTA, MARIA, new CambioAporte(null, true), email(CARLOS));
 
-            Aporte aporte = service.actualizar(COLECTA, MARIA, new CambioAporte(false, null), email(MARIA));
+            assertThatThrownBy(() -> service.actualizar(COLECTA, MARIA, new CambioAporte(false, null), email(MARIA)))
+                    .satisfies(e -> assertThat(estado(e)).isEqualTo(409));
+        }
 
-            assertThat(aporte.getParticipa()).isFalse();
-            assertThat(aporte.isPagado()).isFalse();
-            assertThat(aporte.getMontoPagado()).isZero();
+        @Test
+        @DisplayName("la familia avisa que transfirió, con el número de operación")
+        void familiaInformaTransferencia() {
+            Aporte aporte = service.informarTransferencia(COLECTA, MARIA, " 123456 ", email(MARIA));
+
+            assertThat(aporte.getParticipa()).isTrue();
+            assertThat(aporte.getTransferenciaInformadaEl()).isNotNull();
+            assertThat(aporte.getNumeroOperacion()).isEqualTo("123456");
+            assertThat(aporte.isPagado()).isFalse();   // falta que el recaudador lo confirme
+        }
+
+        @Test
+        @DisplayName("nadie puede avisar la transferencia de otra familia (403)")
+        void noInformaTransferenciaAjena() {
+            assertThatThrownBy(() -> service.informarTransferencia(COLECTA, MARIA, null, email(CARLOS)))
+                    .satisfies(e -> assertThat(estado(e)).isEqualTo(403));
         }
     }
 

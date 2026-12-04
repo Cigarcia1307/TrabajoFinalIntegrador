@@ -10,6 +10,7 @@ import {
   obtenerMiAporte,
   obtenerParticipante,
   obtenerUsuarioActual,
+  informarTransferencia,
 } from '../../../services'
 import type { Aporte, Colecta, Indice, IndiceId, Participante, UsuarioActual } from '../../../types/api'
 
@@ -118,5 +119,20 @@ export function useMiAporte(colectaId: string) {
     [colectaId, estado],
   )
 
-  return { estado, guardando, responder }
+  /** La familia avisa que transfirió (con el número de operación, si lo tiene). */
+  const avisarTransferencia = useCallback(
+    async (numeroOperacion: string) => {
+      if (estado.tipo !== 'listo') return
+      setGuardando(true)
+      try {
+        await informarTransferencia(colectaId, estado.datos.usuario.id, numeroOperacion)
+        avisarCambioAporte(colectaId)
+      } finally {
+        setGuardando(false)
+      }
+    },
+    [colectaId, estado],
+  )
+
+  return { estado, guardando, responder, avisarTransferencia }
 }
