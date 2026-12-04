@@ -295,6 +295,10 @@ public class DemoDataSeeder implements CommandLineRunner {
         colecta.setIndiceReferencia("nafta_ypf");
         colecta.setCantidadUnidades(cantidadUnidades == null ? null : cantidadUnidades.doubleValue());
 
+        // Las cerradas de la demo se cerraron porque todos pagaron, unos días después de los pagos.
+        colecta.setFechaCierre("cerrada".equals(estado) && fechaPagos != null ? fechaPagos.plusDays(5) : null);
+        colecta.setMotivoCierre("cerrada".equals(estado) ? "todos_pagaron" : null);
+
         if ("cerrada".equals(estado)) {
             for (Aporte aporte : aportes) {
                 if (aporte.getParticipa() == null) {

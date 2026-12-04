@@ -128,6 +128,85 @@ public class AporteService {
         return aporte;
     }
 
+    // ── Cierre ──────────────────────────────────────────────────────────────
+
+    /** Días después del cumple en que la colecta se cierra sola, aunque falten pagos. */
+    public static final int DIAS_HASTA_EL_CIERRE = 30;
+    static final String CERRADA = "cerrada";
+    static final String POR_TODOS_PAGARON = "todos_pagaron";
+    static final String POR_PLAZO = "plazo";
+    static final String POR_RECAUDADOR = "recaudador";
+
+    /**
+     * El recaudador cierra la colecta (por ejemplo, porque ya compró el regalo).
+     * Solo con el monto fijado: antes no hay nada que cobrar.
+     */
+    public Colecta cerrarPorRecaudador(String colectaId, String emailUsuario) {
+        Colecta colecta = colectaConAportes(colectaId);
+        exigirRecaudador(colecta, idDe(emailUsuario), "Solo el recaudador puede cerrar la colecta");
+        if (CERRADA.equals(colecta.getEstadoColecta())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "La colecta ya está cerrada");
+        }
+        if (colecta.getMontoIndividualPesos() <= 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Todavía no se fijó el monto: la colecta se puede cerrar desde el día anterior al cumple");
+        }
+        return cerrar(colecta, POR_RECAUDADOR, LocalDate.now());
+    }
+
+    /**
+     * Cierre automático (lo corre CierreColectasScheduler una vez por día):
+     * - cuando todos los que participan pagaron y nadie quedó sin decidir, o
+     * - a los 30 días del cumple, aunque falten pagos.
+     *
+     * @return cuántas colectas se cerraron
+     */
+    public int cerrarColectasQueCorresponde(LocalDate hoy) {
+        int cerradas = 0;
+        for (Colecta abierta : colectaRepository.findAll()) {
+            if (!abierta.isActivo() || CERRADA.equals(abierta.getEstadoColecta())
+                    || abierta.getFechaCumpleanos() == null) {
+                continue;
+            }
+            Colecta colecta = colectaConAportes(abierta.getId());
+            String motivo = motivoDeCierre(colecta, hoy);
+            if (motivo != null) {
+                cerrar(colecta, motivo, hoy);
+                cerradas++;
+            }
+        }
+        return cerradas;
+    }
+
+    /** Por qué correspondería cerrar la colecta hoy, o null si sigue abierta. */
+    static String motivoDeCierre(Colecta colecta, LocalDate hoy) {
+        if (!hoy.isBefore(colecta.getFechaCumpleanos().plusDays(DIAS_HASTA_EL_CIERRE))) {
+            return POR_PLAZO;
+        }
+        boolean montoFijado = colecta.getMontoIndividualPesos() > 0;
+        boolean todosDecidieron = colecta.getAportes().stream().allMatch(a -> a.getParticipa() != null);
+        boolean todosPagaron = colecta.getAportes().stream()
+                .filter(a -> Boolean.TRUE.equals(a.getParticipa()))
+                .allMatch(Aporte::isPagado);
+        return montoFijado && todosDecidieron && todosPagaron ? POR_TODOS_PAGARON : null;
+    }
+
+    /**
+     * Cierra la colecta. Quien participaba y no pagó queda así registrado (participa y no pagado);
+     * quien nunca eligió queda como que no participó.
+     */
+    private Colecta cerrar(Colecta colecta, String motivo, LocalDate dia) {
+        for (Aporte aporte : colecta.getAportes()) {
+            if (aporte.getParticipa() == null) {
+                aporte.setParticipa(false);
+            }
+        }
+        colecta.setEstadoColecta(CERRADA);
+        colecta.setFechaCierre(dia);
+        colecta.setMotivoCierre(motivo);
+        return colectaRepository.save(colecta);
+    }
+
     // ── Ayudas ──────────────────────────────────────────────────────────────
 
     /**

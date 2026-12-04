@@ -106,6 +106,10 @@ export interface Colecta {
   indiceReferencia: IndiceId
   /** Unidades del índice por participante (ej. 5 litros). null hasta que se congela el monto. */
   cantidadUnidades: number | null
+  /** Cuándo se cerró (null mientras está abierta). */
+  fechaCierre?: string | null
+  /** Por qué se cerró: todos pagaron, pasaron 30 días del cumple, o la cerró el recaudador. */
+  motivoCierre?: 'todos_pagaron' | 'plazo' | 'recaudador' | null
   ordenEnLaRueda: number
   /** Padre del cumpleañero */
   padreId: string
