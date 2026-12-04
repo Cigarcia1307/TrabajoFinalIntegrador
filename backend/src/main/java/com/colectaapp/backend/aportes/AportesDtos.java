@@ -16,6 +16,10 @@ public final class AportesDtos {
     public record CambioAporte(Boolean participa, Boolean pagado) {
     }
 
+    /** POST /api/colectas/{id}/aportes/{padreId}/transferencia — la familia avisa que transfirió. */
+    public record AvisoTransferencia(String numeroOperacion) {
+    }
+
     /** GET /api/colectas/{id}/resumen — solo el recaudador. */
     public record ResumenColecta(
             String colectaId,

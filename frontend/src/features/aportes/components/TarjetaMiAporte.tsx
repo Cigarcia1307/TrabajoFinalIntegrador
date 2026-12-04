@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { CalendarX, Gift } from 'lucide-react'
 import { AvatarCumpleanero, Boton, Card, PillEstado } from '../../../components/ui'
 import { cantidadConUnidad, formatearARS, formatearFechaCorta, formatearFechaLarga } from '../../../lib/formato'
@@ -19,7 +20,7 @@ import { BotonCopiar } from './BotonCopiar'
  * Pensada para reutilizarse en Inicio y en el detalle de colecta.
  */
 export function TarjetaMiAporte({ colectaId }: { colectaId: string }) {
-  const { estado, guardando, responder } = useMiAporte(colectaId)
+  const { estado, guardando, responder, avisarTransferencia } = useMiAporte(colectaId)
 
   if (estado.tipo === 'cargando') {
     return (
@@ -66,7 +67,7 @@ export function TarjetaMiAporte({ colectaId }: { colectaId: string }) {
               </p>
             )}
           <Estados datos={d} />
-          <Acciones datos={d} guardando={guardando} responder={responder} />
+          <Acciones datos={d} guardando={guardando} responder={responder} avisarTransferencia={avisarTransferencia} />
         </>
       )}
     </Card>
@@ -133,7 +134,11 @@ function Estados({ datos }: { datos: DatosMiAporte }) {
       ) : aporte.participa === false ? (
         <PillEstado estado="no-participa" />
       ) : aporte.participa === true ? (
-        <PillEstado estado="pendiente" />
+        datos.colecta.estadoColecta === 'cerrada' ? (
+          <PillEstado estado="error" etiqueta="No pagaste · colecta cerrada" />
+        ) : (
+          <PillEstado estado="pendiente" />
+        )
       ) : null}
     </div>
   )
@@ -143,11 +148,19 @@ interface AccionesProps {
   datos: DatosMiAporte
   guardando: boolean
   responder: (participa: boolean) => Promise<void>
+  avisarTransferencia: (numeroOperacion: string) => Promise<void>
 }
 
-function Acciones({ datos, guardando, responder }: AccionesProps) {
+function Acciones({ datos, guardando, responder, avisarTransferencia }: AccionesProps) {
   const aporte = datos.aporte!
-  if (datos.colecta.estadoColecta === 'cerrada' || aporte.pagado) return null
+  if (aporte.pagado) {
+    return (
+      <p className="text-caption text-texto-suave">
+        {datos.recaudador.nombre} confirmó tu pago. Si hay un error, solo la organización lo puede corregir.
+      </p>
+    )
+  }
+  if (datos.colecta.estadoColecta === 'cerrada') return null
 
   // Todavía no respondió
   if (aporte.participa === null) {
@@ -176,17 +189,68 @@ function Acciones({ datos, guardando, responder }: AccionesProps) {
     )
   }
 
-  // Participa y todavía no pagó: datos para transferir
+  // Participa y todavía no pagó: datos para transferir y avisar que transfirió
   return (
     <div className="flex flex-col gap-3">
+      {aporte.pagoAnuladoEl && (
+        <p role="status" className="rounded-control border border-error/30 bg-error-bg p-3 text-caption text-error">
+          <strong>La organización anuló tu pago el {formatearFechaCorta(aporte.pagoAnuladoEl)}.</strong> Si ya habías
+          transferido, hablá con ella.
+        </p>
+      )}
       <DatosTransferencia datos={datos} />
+      {datos.congelado &&
+        (aporte.transferenciaInformadaEl ? (
+          <p className="rounded-control bg-pendiente-bg p-3 text-caption text-pendiente">
+            <strong>Avisaste que transferiste el {formatearFechaCorta(aporte.transferenciaInformadaEl)}</strong>
+            {aporte.numeroOperacion && ` (operación ${aporte.numeroOperacion})`}. Falta que {datos.recaudador.nombre} lo
+            confirme.
+          </p>
+        ) : (
+          <AvisarTransferencia guardando={guardando} onAvisar={avisarTransferencia} />
+        ))}
       <p className="text-caption text-texto-suave">
-        Cuando {datos.recaudador.nombre} reciba tu transferencia, va a marcar tu aporte como pagado.
+        Cuando {datos.recaudador.nombre} reciba tu transferencia, la confirma y tu aporte queda como pagado.
       </p>
       <Boton variante="texto" onClick={() => responder(false)} disabled={guardando} className="-ml-2 self-start">
         Esta vez no participo
       </Boton>
     </div>
+  )
+}
+
+/** "Ya transferí", con el número de operación opcional. El recaudador después lo confirma. */
+function AvisarTransferencia({
+  guardando,
+  onAvisar,
+}: {
+  guardando: boolean
+  onAvisar: (numeroOperacion: string) => Promise<void>
+}) {
+  const [numero, setNumero] = useState('')
+  return (
+    <form
+      className="flex flex-col gap-2"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void onAvisar(numero)
+      }}
+    >
+      <label className="flex flex-col gap-1 text-caption font-bold">
+        Número de operación (opcional)
+        <input
+          value={numero}
+          onChange={(e) => setNumero(e.target.value)}
+          maxLength={40}
+          inputMode="numeric"
+          placeholder="Lo ves en el comprobante de tu banco"
+          className="min-h-11 rounded-control border border-borde-control bg-superficie px-3 font-normal"
+        />
+      </label>
+      <Boton type="submit" disabled={guardando} className="w-full sm:w-fit">
+        {guardando ? 'Avisando…' : 'Ya transferí'}
+      </Boton>
+    </form>
   )
 }
 

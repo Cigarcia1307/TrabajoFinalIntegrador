@@ -2,6 +2,7 @@ package com.colectaapp.backend.aportes;
 
 import com.colectaapp.backend.aportes.AportesDtos.CambioAporte;
 import com.colectaapp.backend.aportes.AportesDtos.ResumenColecta;
+import com.colectaapp.backend.auth.Rol;
 import com.colectaapp.backend.colectas.Colecta;
 import com.colectaapp.backend.colectas.ColectaRepository;
 import com.colectaapp.backend.participantes.Participante;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -77,6 +79,9 @@ class AporteServiceTest {
         p.setId(id);
         p.setEmail(email(id));
         p.setActivo(true);
+        if (ADMIN.equals(id)) {
+            p.setRol(Rol.ADMINISTRADOR);   // el padre de Tomás es además la organización
+        }
         return p;
     }
 
@@ -146,9 +151,17 @@ class AporteServiceTest {
         @Test
         @DisplayName("el padre del cumpleañero no tiene aporte en la colecta de su hijo")
         void padreDelCumpleaneroNoAporta() {
+            List<Aporte> aportes = service.obtenerAportes(COLECTA, email(CARLOS));
+
+            assertThat(aportes).extracting(Aporte::getPadreId).doesNotContain(ADMIN);
+        }
+
+        @Test
+        @DisplayName("la organización ve los aportes de todos (es la que puede anular un pago)")
+        void organizacionVeTodos() {
             List<Aporte> aportes = service.obtenerAportes(COLECTA, email(ADMIN));
 
-            assertThat(aportes).isEmpty();
+            assertThat(aportes).hasSize(2);
         }
 
         @Test
@@ -210,15 +223,25 @@ class AporteServiceTest {
         }
 
         @Test
-        @DisplayName("deshacer un pago lo deja pendiente y sin monto")
-        void deshacerPago() {
+        @DisplayName("un pago confirmado queda trabado: el recaudador no lo puede deshacer (403)")
+        void recaudadorNoDeshacePago() {
             service.actualizar(COLECTA, MARIA, new CambioAporte(null, true), email(CARLOS));
 
-            Aporte aporte = service.actualizar(COLECTA, MARIA, new CambioAporte(null, false), email(CARLOS));
+            assertThatThrownBy(() -> service.actualizar(COLECTA, MARIA, new CambioAporte(null, false), email(CARLOS)))
+                    .satisfies(e -> assertThat(estado(e)).isEqualTo(403));
+        }
+
+        @Test
+        @DisplayName("la organización anula un pago confirmado: queda pendiente y registrado cuándo se anuló")
+        void organizacionAnulaPago() {
+            service.actualizar(COLECTA, MARIA, new CambioAporte(null, true), email(CARLOS));
+
+            Aporte aporte = service.actualizar(COLECTA, MARIA, new CambioAporte(null, false), email(ADMIN));
 
             assertThat(aporte.isPagado()).isFalse();
             assertThat(aporte.getMontoPagado()).isZero();
             assertThat(aporte.getFechaPago()).isNull();
+            assertThat(aporte.getPagoAnuladoEl()).isNotNull();
         }
     }
 
@@ -243,15 +266,30 @@ class AporteServiceTest {
         }
 
         @Test
-        @DisplayName("si alguien que pagó decide no participar, su pago se anula")
-        void noParticiparAnulaPago() {
+        @DisplayName("si ya tiene el pago confirmado, no puede cambiar su participación (409)")
+        void conPagoConfirmadoNoCambiaParticipacion() {
             service.actualizar(COLECTA, MARIA, new CambioAporte(null, true), email(CARLOS));
 
-            Aporte aporte = service.actualizar(COLECTA, MARIA, new CambioAporte(false, null), email(MARIA));
+            assertThatThrownBy(() -> service.actualizar(COLECTA, MARIA, new CambioAporte(false, null), email(MARIA)))
+                    .satisfies(e -> assertThat(estado(e)).isEqualTo(409));
+        }
 
-            assertThat(aporte.getParticipa()).isFalse();
-            assertThat(aporte.isPagado()).isFalse();
-            assertThat(aporte.getMontoPagado()).isZero();
+        @Test
+        @DisplayName("la familia avisa que transfirió, con el número de operación")
+        void familiaInformaTransferencia() {
+            Aporte aporte = service.informarTransferencia(COLECTA, MARIA, " 123456 ", email(MARIA));
+
+            assertThat(aporte.getParticipa()).isTrue();
+            assertThat(aporte.getTransferenciaInformadaEl()).isNotNull();
+            assertThat(aporte.getNumeroOperacion()).isEqualTo("123456");
+            assertThat(aporte.isPagado()).isFalse();   // falta que el recaudador lo confirme
+        }
+
+        @Test
+        @DisplayName("nadie puede avisar la transferencia de otra familia (403)")
+        void noInformaTransferenciaAjena() {
+            assertThatThrownBy(() -> service.informarTransferencia(COLECTA, MARIA, null, email(CARLOS)))
+                    .satisfies(e -> assertThat(estado(e)).isEqualTo(403));
         }
     }
 
@@ -273,5 +311,92 @@ class AporteServiceTest {
     /** Código HTTP de una ResponseStatusException (403, 409, ...). */
     private static int estado(Throwable e) {
         return ((ResponseStatusException) e).getStatusCode().value();
+    }
+
+    @Nested
+    @DisplayName("Cierre de la colecta")
+    class Cierre {
+
+        private final LocalDate cumple = LocalDate.of(2027, 3, 20);
+
+        @BeforeEach
+        void conCumple() {
+            colecta.setFechaCumpleanos(cumple);
+            colecta.setActivo(true);
+            when(colectaRepository.findAll()).thenReturn(List.of(colecta));
+        }
+
+        private void responder(String padreId, Boolean participa, boolean pagado) {
+            service.obtenerAportes(COLECTA, email(CARLOS));
+            Aporte aporte = colecta.getAportes().stream()
+                    .filter(a -> a.getPadreId().equals(padreId)).findFirst().orElseThrow();
+            aporte.setParticipa(participa);
+            aporte.setPagado(pagado);
+        }
+
+        @Test
+        @DisplayName("se cierra sola cuando todos los que participan pagaron")
+        void cierraCuandoTodosPagaron() {
+            responder(MARIA, true, true);
+            responder(CARLOS, false, false);
+
+            int cerradas = service.cerrarColectasQueCorresponde(cumple.plusDays(2));
+
+            assertThat(cerradas).isEqualTo(1);
+            assertThat(colecta.getEstadoColecta()).isEqualTo("cerrada");
+            assertThat(colecta.getMotivoCierre()).isEqualTo("todos_pagaron");
+            assertThat(colecta.getFechaCierre()).isEqualTo(cumple.plusDays(2));
+        }
+
+        @Test
+        @DisplayName("si alguien no eligió todavía, sigue abierta")
+        void siguenAbiertaSiFaltaDecidir() {
+            responder(MARIA, true, true);
+
+            assertThat(service.cerrarColectasQueCorresponde(cumple.plusDays(2))).isZero();
+            assertThat(colecta.getEstadoColecta()).isEqualTo("en_recaudacion");
+        }
+
+        @Test
+        @DisplayName("a los 30 días se cierra igual: quien no pagó queda registrado y quien no eligió, como que no participó")
+        void cierraPorPlazo() {
+            responder(MARIA, true, false);
+
+            service.cerrarColectasQueCorresponde(cumple.plusDays(AporteService.DIAS_HASTA_EL_CIERRE));
+
+            assertThat(colecta.getEstadoColecta()).isEqualTo("cerrada");
+            assertThat(colecta.getMotivoCierre()).isEqualTo("plazo");
+            Aporte maria = colecta.getAportes().stream().filter(a -> a.getPadreId().equals(MARIA)).findFirst().orElseThrow();
+            assertThat(maria.getParticipa()).isTrue();
+            assertThat(maria.isPagado()).isFalse();
+            Aporte carlos = colecta.getAportes().stream().filter(a -> a.getPadreId().equals(CARLOS)).findFirst().orElseThrow();
+            assertThat(carlos.getParticipa()).isFalse();
+        }
+
+        @Test
+        @DisplayName("el recaudador puede cerrarla antes")
+        void elRecaudadorLaCierra() {
+            Colecta cerrada = service.cerrarPorRecaudador(COLECTA, email(CARLOS));
+
+            assertThat(cerrada.getEstadoColecta()).isEqualTo("cerrada");
+            assertThat(cerrada.getMotivoCierre()).isEqualTo("recaudador");
+        }
+
+        @Test
+        @DisplayName("otra familia no la puede cerrar")
+        void otraFamiliaNoLaCierra() {
+            assertThatThrownBy(() -> service.cerrarPorRecaudador(COLECTA, email(MARIA)))
+                    .isInstanceOf(ResponseStatusException.class);
+            assertThat(colecta.getEstadoColecta()).isEqualTo("en_recaudacion");
+        }
+
+        @Test
+        @DisplayName("sin monto fijado no se puede cerrar a mano")
+        void sinMontoNoSeCierra() {
+            colecta.setMontoIndividualPesos(0);
+
+            assertThatThrownBy(() -> service.cerrarPorRecaudador(COLECTA, email(CARLOS)))
+                    .isInstanceOf(ResponseStatusException.class);
+        }
     }
 }

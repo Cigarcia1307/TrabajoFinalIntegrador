@@ -64,6 +64,14 @@ public class Colecta {
     @Field("cantidad_unidades")
     private Double cantidadUnidades;
 
+    /** Cuándo se cerró la colecta (null mientras está abierta). */
+    @Field("fecha_cierre")
+    private LocalDate fechaCierre;
+
+    /** Por qué se cerró: "todos_pagaron", "plazo" (30 días después del cumple) o "recaudador". */
+    @Field("motivo_cierre")
+    private String motivoCierre;
+
     @JsonIgnore
     private List<Aporte> aportes = new ArrayList<>();
 }

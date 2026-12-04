@@ -32,5 +32,8 @@ public class Participante {
 
     private boolean activo = true;
 
+    /** Si ya vio el tutorial de bienvenida (se guarda en la cuenta: vale en cualquier navegador). */
+    private boolean bienvenidaVista;
+
     private List<Beneficiario> hijos = new ArrayList<>();
 }

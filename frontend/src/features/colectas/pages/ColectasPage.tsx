@@ -7,12 +7,24 @@ import { listarCiclos, listarColectas } from '../../../services/colectas'
 import { listarParticipantes } from '../../../services/participantes'
 import { obtenerUsuarioActual } from '../../../services/auth'
 import { EncabezadoPagina } from '../../../components/ui'
+import { etiquetaEstado } from '../lib/estadoColecta'
 
 const coloresTarjetas = [
   'bg-confeti-turquesa/25',
   'bg-confeti-coral/20',
   'bg-confeti-lila/25',
   'bg-confeti-mostaza/30',
+]
+
+/**
+ * El mismo tono de cada tarjeta, pero opaco, para los círculos de la rueda (van sobre la
+ * línea del círculo y no tienen que dejarla ver). Mismo orden que coloresTarjetas.
+ */
+const tonosCirculos = [
+  'color-mix(in srgb, var(--color-confeti-turquesa) 25%, var(--color-fondo))',
+  'color-mix(in srgb, var(--color-confeti-coral) 20%, var(--color-fondo))',
+  'color-mix(in srgb, var(--color-confeti-lila) 25%, var(--color-fondo))',
+  'color-mix(in srgb, var(--color-confeti-mostaza) 30%, var(--color-fondo))',
 ]
 
 export function ColectasPage() {
@@ -31,17 +43,20 @@ export function ColectasPage() {
   const [error, setError] = useState('')
   const [esOrganizadora, setEsOrganizadora] = useState(false)
 
-  // Sin un año elegido antes, se muestra el del ciclo activo (puede no ser el año calendario).
-  const [sinAnioGuardado] = useState(() => !sessionStorage.getItem('cicloColectas'))
+  // Años que tienen ciclo lectivo: solo esos se pueden elegir.
+  const [aniosConCiclo, setAniosConCiclo] = useState<number[]>([])
+
+  // Sin un año elegido antes (o si el guardado no tiene ciclo), se muestra el del ciclo activo.
   useEffect(() => {
-    if (!sinAnioGuardado) return
     listarCiclos()
       .then((ciclos) => {
+        const anios = ciclos.map((c) => c.anio).sort((a, b) => b - a)
+        setAniosConCiclo(anios)
         const activo = ciclos.filter((c) => c.activo).sort((a, b) => b.anio - a.anio)[0]
-        if (activo) setAnio(activo.anio)
+        setAnio((actual) => (anios.includes(actual) ? actual : (activo?.anio ?? anios[0] ?? actual)))
       })
       .catch(() => undefined)
-  }, [sinAnioGuardado])
+  }, [])
 
   useEffect(() => {
     obtenerUsuarioActual()
@@ -126,18 +141,27 @@ export function ColectasPage() {
           titulo="Colectas"
           descripcion="Cumpleaños y recaudadores del ciclo lectivo."
         >
-          <label htmlFor="ciclo" className="mb-2 block text-body font-semibold text-tinta">
-            Ciclo lectivo
-          </label>
-          <input
-            id="ciclo"
-            type="number"
-            min="2000"
-            max="2100"
-            value={anio}
-            onChange={(e) => setAnio(Number(e.target.value))}
-            className="w-32 rounded-xl border border-borde-control bg-white px-4 py-3 text-tinta outline-none focus:border-tinta"
-          />
+          {aniosConCiclo.length > 1 ? (
+            <>
+              <label htmlFor="ciclo" className="mb-2 block text-body font-semibold text-tinta">
+                Ciclo lectivo
+              </label>
+              <select
+                id="ciclo"
+                value={anio}
+                onChange={(e) => setAnio(Number(e.target.value))}
+                className="w-32 rounded-xl border border-borde-control bg-white px-4 py-3 text-tinta outline-none focus:border-tinta"
+              >
+                {aniosConCiclo.map((a) => (
+                  <option key={a} value={a}>
+                    {a}
+                  </option>
+                ))}
+              </select>
+            </>
+          ) : (
+            <p className="w-fit rounded-full bg-white/70 px-4 py-1.5 font-bold text-tinta">Ciclo lectivo {anio}</p>
+          )}
         </EncabezadoPagina>
 
         {cargando && (
@@ -194,7 +218,10 @@ export function ColectasPage() {
                     <Link
                         key={colecta.id}
                         to={`/colectas/${colecta.id}`}
-                        className={`group relative block overflow-hidden rounded-3xl border border-borde p-6 shadow-sutil transition-all hover:-translate-y-1 hover:border-tinta hover:shadow-elevado ${coloresTarjetas[indice % coloresTarjetas.length]}`}
+                        className={`group relative block overflow-hidden rounded-3xl border border-borde p-6 shadow-sutil transition-all hover:-translate-y-1 hover:border-tinta hover:shadow-elevado ${coloresTarjetas[indice % coloresTarjetas.length]} ${
+                          // Las que ya pasaron quedan en gris: ya no cuentan. Al pasar el mouse recuperan el color.
+                          colecta.estadoColecta === 'cerrada' ? 'opacity-70 grayscale hover:opacity-100 hover:grayscale-0' : ''
+                        }`}
                     >
                       {/* Círculo decorativo */}
                       <div className="pointer-events-none absolute -right-9 -top-12 h-36 w-36 rounded-full bg-white/40" />
@@ -212,8 +239,8 @@ export function ColectasPage() {
                           </div>
 
                           <span className="rounded-full bg-white/80 px-3 py-1 text-caption font-semibold text-tinta">
-                      {colecta.estadoColecta.replaceAll('_', ' ')}
-                    </span>
+                            {etiquetaEstado(colecta)}
+                          </span>
                         </div>
 
                         <div className="space-y-3 text-body text-tinta">
@@ -234,13 +261,18 @@ export function ColectasPage() {
                           <div className="flex items-center gap-2">
                             <CircleDollarSign size={17} className="text-tinta" />
                             <span>
-                        Monto individual: {formatearMonto(colecta.montoIndividualPesos)}
-                      </span>
+                              Monto individual:{' '}
+                              {colecta.montoIndividualPesos > 0
+                                ? formatearMonto(colecta.montoIndividualPesos)
+                                : 'se fija el día anterior al cumple'}
+                            </span>
                           </div>
 
-                          <p className="border-t border-borde pt-3 font-semibold text-tinta">
-                            Objetivo: {formatearMonto(colecta.montoTotalObjetivo)}
-                          </p>
+                          {colecta.montoTotalObjetivo > 0 && (
+                            <p className="border-t border-borde pt-3 font-semibold text-tinta">
+                              Objetivo: {formatearMonto(colecta.montoTotalObjetivo)}
+                            </p>
+                          )}
                         </div>
 
                         <p className="mt-4 text-body font-semibold text-tinta">
@@ -296,8 +328,9 @@ export function ColectasPage() {
                             style={{
                               left: `${x}%`,
                               top: `${y}%`,
+                              background: tonosCirculos[indice % tonosCirculos.length],
                             }}
-                            className="absolute z-20 flex h-[24%] w-[24%] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-4 border-white bg-confeti-coral/25 p-1 text-center shadow-elevado transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-tinta"
+                            className={`absolute z-20 flex h-[24%] w-[24%] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-4 border-white p-1 ${colecta.estadoColecta === 'cerrada' ? 'opacity-70 grayscale' : ''} text-center shadow-elevado transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-tinta`}
                         >
                     <span className="text-caption font-bold text-tinta">
                       #{colecta.ordenEnLaRueda}

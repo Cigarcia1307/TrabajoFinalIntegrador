@@ -3,6 +3,7 @@ import { avisarCambioAporte, useCambiosAporte } from '../lib/cambiosAporte'
 import {
   ErrorApi,
   actualizarAporte,
+  cerrarColecta,
   estaCongelado,
   listarIndices,
   listarParticipantes,
@@ -34,6 +35,7 @@ type Estado =
 
 /** Orden de la lista: primero lo que requiere acción del recaudador. */
 function prioridad(a: Aporte): number {
+  if (a.participa === true && !a.pagado && a.transferenciaInformadaEl) return -1 // avisó que transfirió: a confirmar
   if (a.participa === true && !a.pagado) return 0 // pendiente de pago
   if (a.participa === null) return 1 // sin responder
   if (a.pagado) return 2 // pagado
@@ -109,5 +111,18 @@ export function useRecaudacion(colectaId: string) {
     [colectaId],
   )
 
-  return { estado, guardandoId, errorAccion, marcarPago }
+  /** El recaudador cierra la colecta antes del cierre automático. */
+  const cerrar = useCallback(async () => {
+    setErrorAccion(null)
+    try {
+      await cerrarColecta(colectaId)
+      avisarCambioAporte(colectaId)
+      return true
+    } catch (e) {
+      setErrorAccion(e instanceof Error ? e.message : 'No se pudo cerrar la colecta')
+      return false
+    }
+  }, [colectaId])
+
+  return { estado, guardandoId, errorAccion, marcarPago, cerrar }
 }

@@ -20,6 +20,8 @@ export interface UsuarioActual {
   apellido: string
   email: string
   rol: Rol
+  /** Si ya vio el tutorial de bienvenida (se guarda en la cuenta). */
+  bienvenidaVista?: boolean
 }
 
 // ── Módulo 2 · Participantes ────────────────────────────────────────────────
@@ -106,6 +108,10 @@ export interface Colecta {
   indiceReferencia: IndiceId
   /** Unidades del índice por participante (ej. 5 litros). null hasta que se congela el monto. */
   cantidadUnidades: number | null
+  /** Cuándo se cerró (null mientras está abierta). */
+  fechaCierre?: string | null
+  /** Por qué se cerró: todos pagaron, pasaron 30 días del cumple, o la cerró el recaudador. */
+  motivoCierre?: 'todos_pagaron' | 'plazo' | 'recaudador' | null
   ordenEnLaRueda: number
   /** Padre del cumpleañero */
   padreId: string
@@ -219,6 +225,12 @@ export interface Aporte {
   montoPagado: number
   fechaPago: string | null
   pagado: boolean
+  /** Cuándo la familia avisó que transfirió (falta que el recaudador lo confirme). */
+  transferenciaInformadaEl?: string | null
+  /** Número de operación que informó la familia (opcional). */
+  numeroOperacion?: string | null
+  /** Cuándo la organización anuló un pago confirmado. */
+  pagoAnuladoEl?: string | null
 }
 
 /** Cuerpo de PATCH /api/colectas/{id}/aportes/{padreId} */

@@ -12,5 +12,7 @@ public record AuthResponse(
                 // Id del participante (colección padres).
                 // Lo usa el frontend para reconocer al usuario en los aportes y como
                 // recaudador.
-                String participanteId) {
+                String participanteId,
+                // Si ya vio el tutorial de bienvenida: se muestra una sola vez por cuenta.
+                boolean bienvenidaVista) {
 }

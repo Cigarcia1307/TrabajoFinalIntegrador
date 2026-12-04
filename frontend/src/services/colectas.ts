@@ -99,7 +99,7 @@ function ruedaMock(anio: number, voluntarioId?: string): RuedaDelAnio {
   }
   const voluntarios = [
     { participanteId: IDS.maria, nombre: nombre(IDS.maria) ?? '', rol: 'TITULAR' as const },
-    { participanteId: IDS.carlos, nombre: nombre(IDS.carlos) ?? '', rol: 'SUPLENTE' as const },
+    { participanteId: IDS.diego, nombre: nombre(IDS.diego) ?? '', rol: 'SUPLENTE' as const },
   ]
   const base = {
     anio,
