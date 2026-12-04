@@ -81,9 +81,13 @@ export const ROLES: Rol[] = [
   {
     id: 'voluntaria',
     nombre: 'Voluntario/a',
-    quien: 'Una familia que se ofrece.',
+    quien: 'Dos familias que se ofrecen antes de que se arme la rueda: titular y suplente.',
     porQue: 'El primer cumple del año no tiene un cumple anterior: alguien tiene que juntar esa colecta.',
-    hace: ['Se postula desde "Quiero ser voluntario".', 'Recauda la primera colecta del año.'],
+    hace: [
+      'Se postula desde "Quiero ser voluntario": la primera familia queda como titular y la segunda, como suplente.',
+      'El titular recauda la primera colecta del año.',
+      'El suplente la recauda si el titular no puede.',
+    ],
     color: 'lila',
   },
   {

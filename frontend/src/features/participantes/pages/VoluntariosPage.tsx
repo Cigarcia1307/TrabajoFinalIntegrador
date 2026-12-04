@@ -15,6 +15,7 @@ import {
     postularseVoluntario,
     type PostulacionVoluntario,
 } from '../../../services/voluntarios'
+import { ErrorApi } from '../../../services/errores'
 import type { CicloLectivo } from '../../../types/api'
 import { EncabezadoPagina } from '../../../components/ui'
 
@@ -94,11 +95,14 @@ export function VoluntariosPage() {
             setConfirmando(false)
 
             const mensaje = err instanceof Error ? err.message : ''
+            const conflicto = err instanceof ErrorApi && err.status === 409
 
-            if (mensaje.includes('409')) {
+            if (conflicto && mensaje.includes('Cupo completo')) {
                 setErrorPostulacion(
-                    `¡Gracias por ofrecerte como voluntario! Por el momento, las postulaciones para el ciclo lectivo ${ciclo.anio} están cerradas. ¡Agradecemos tus ganas de colaborar!`
+                    `Ya hay dos familias voluntarias para ${ciclo.anio}: titular y suplente. ¡Gracias por las ganas de colaborar!`
                 )
+            } else if (conflicto && mensaje.includes('rueda')) {
+                setPostulacionesCerradas(true)
             } else {
                 setErrorPostulacion(
                     mensaje || 'No se pudo registrar la postulación.'
@@ -123,7 +127,7 @@ export function VoluntariosPage() {
                 color="coral"
                 etiqueta="Sumate a organizar"
                 titulo="Quiero ser voluntario"
-                descripcion="Cada año necesitamos familias que quieran colaborar con la organización de nuestra rueda de cumpleaños. ¡Tu participación hace la diferencia!"
+                descripcion="El primer cumple del año no tiene un cumple anterior, así que su colecta la junta una familia voluntaria. Se necesitan dos: titular y suplente."
             />
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -137,8 +141,9 @@ export function VoluntariosPage() {
                     </h2>
 
                     <p className="text-body leading-relaxed text-texto-suave">
-                        Es la primera persona que se ofrece para colaborar
-                        en la organización de las colectas del ciclo lectivo.
+                        La primera familia que se postula. Recauda la primera
+                        colecta del año: recibe las transferencias, marca los
+                        pagos y compra el regalo.
                     </p>
                 </article>
 
@@ -152,8 +157,8 @@ export function VoluntariosPage() {
                     </h2>
 
                     <p className="text-body leading-relaxed text-texto-suave">
-                        Es la segunda persona que se ofrece para colaborar
-                        y brindar apoyo cuando sea necesario.
+                        La segunda familia que se postula. Si el titular no
+                        puede, recauda la primera colecta en su lugar.
                     </p>
                 </article>
             </div>
@@ -206,9 +211,12 @@ export function VoluntariosPage() {
                         </div>
 
                         <p className="text-tinta">
-                            Tu postulación es como voluntario{' '}
-                            <strong>{postulacion.rol}</strong>{' '}
-                            para el ciclo lectivo {postulacion.cicloLectivo}.
+                            Quedaste como voluntario{' '}
+                            <strong>{postulacion.rol === 'TITULAR' ? 'titular' : 'suplente'}</strong>{' '}
+                            para el ciclo lectivo {postulacion.cicloLectivo}.{' '}
+                            {postulacion.rol === 'TITULAR'
+                                ? 'Vas a recaudar la primera colecta del año.'
+                                : 'Si el titular no puede, vas a recaudar la primera colecta en su lugar.'}
                         </p>
                     </div>
                 )}
@@ -224,9 +232,9 @@ export function VoluntariosPage() {
 
                 {!cargando && ciclo && !error && postulacionesCerradas && !postulacion && (
                     <p className="mb-4 leading-relaxed text-tinta">
-                        ¡Gracias por ofrecerte como voluntario! Por el momento,
-                        las postulaciones para el ciclo lectivo {ciclo.anio} están cerradas.
-                        ¡Agradecemos tus ganas de colaborar!
+                        La rueda de {ciclo.anio} ya está armada, así que este año
+                        no se suman voluntarios. ¡Gracias por las ganas! Podés
+                        postularte de nuevo el año que viene.
                     </p>
                 )}
 
@@ -234,8 +242,8 @@ export function VoluntariosPage() {
                     <>
                         <p className="mb-5 text-body leading-relaxed text-texto-suave">
                             Podés ofrecerte como voluntario para este ciclo.
-                            El sistema asignará el lugar disponible según
-                            el orden de las postulaciones.
+                            La primera familia que se postula queda como
+                            titular y la segunda, como suplente.
                         </p>
 
                         <button
@@ -268,8 +276,9 @@ export function VoluntariosPage() {
 
                         <p className="mb-5 leading-relaxed text-tinta">
                             Vas a postularte como voluntario para el ciclo
-                            lectivo <strong>{ciclo.anio}</strong>.
-                            El sistema te asignará el lugar disponible.
+                            lectivo <strong>{ciclo.anio}</strong>. Si sos la
+                            primera familia quedás como titular; si sos la
+                            segunda, como suplente.
                         </p>
 
                         <div className="flex flex-wrap gap-3">

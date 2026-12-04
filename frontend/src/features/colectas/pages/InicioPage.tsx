@@ -58,7 +58,7 @@ export function InicioPage() {
     },
     {
       titulo: 'Quiero ser voluntario',
-      descripcion: 'Colaborá en la organización de las colectas.',
+      descripcion: 'Recaudá la primera colecta del año, la que no tiene un cumple anterior.',
       Icono: HandHeart,
       ruta: '/voluntarios',
       boton: 'Quiero participar',
