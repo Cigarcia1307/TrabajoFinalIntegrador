@@ -52,11 +52,13 @@ export function calcularPasos(s: SituacionGrupo): Paso[] {
         accion: 'Ver votación',
       },
       {
-        titulo: 'Generá la rueda del año',
+        titulo: 'Armá la rueda del año',
         descripcion: s.ruedaGenerada
           ? 'La rueda está en marcha.'
-          : 'Con todas las familias y sus hijos cargados, se arma una colecta por cada cumple.',
-        estado: s.ruedaGenerada ? 'hecho' : 'esperando',
+          : 'Con las familias y sus hijos cargados, elegí quién recauda el primer cumple y se arma una colecta por cada cumple.',
+        estado: s.ruedaGenerada ? 'hecho' : 'pendiente',
+        ruta: '/rueda',
+        accion: 'Armar la rueda',
       },
     ]
   }

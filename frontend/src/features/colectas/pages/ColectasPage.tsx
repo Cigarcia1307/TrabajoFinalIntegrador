@@ -5,6 +5,7 @@ import { Cake, CalendarDays, Users, CircleDollarSign } from 'lucide-react'
 import type { Colecta, Participante } from '../../../types/api'
 import { listarColectas } from '../../../services/colectas'
 import { listarParticipantes } from '../../../services/participantes'
+import { obtenerUsuarioActual } from '../../../services/auth'
 import { EncabezadoPagina } from '../../../components/ui'
 
 const coloresTarjetas = [
@@ -28,6 +29,13 @@ export function ColectasPage() {
   const [participantes, setParticipantes] = useState<Participante[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
+  const [esOrganizadora, setEsOrganizadora] = useState(false)
+
+  useEffect(() => {
+    obtenerUsuarioActual()
+      .then((u) => setEsOrganizadora(u.rol === 'ADMINISTRADOR'))
+      .catch(() => undefined)
+  }, [])
 
   useEffect(() => {
     sessionStorage.setItem('cicloColectas', String(anio))
@@ -136,9 +144,18 @@ export function ColectasPage() {
                 No hay colectas registradas para {anio}.
               </p>
               <p className="mt-2 text-body text-tinta">
-                Cuando se generen las colectas del ciclo,
-                aparecerán en esta pantalla.
+                {esOrganizadora
+                  ? 'Todavía no armaste la rueda del año. Cuando la armes, las colectas aparecen acá.'
+                  : 'Cuando la organización arme la rueda del año, las colectas aparecen acá.'}
               </p>
+              {esOrganizadora && (
+                <Link
+                  to="/rueda"
+                  className="mt-4 inline-flex min-h-11 items-center rounded-full bg-tinta px-5 font-bold text-white hover:bg-tinta-hover"
+                >
+                  Armar la rueda
+                </Link>
+              )}
             </div>
         )}
 

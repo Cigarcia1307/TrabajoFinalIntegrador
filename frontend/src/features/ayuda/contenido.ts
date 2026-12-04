@@ -98,7 +98,7 @@ export const ROLES: Rol[] = [
     hace: [
       'Invita a cada familia con un código.',
       'Abre y cierra la votación de en qué se mide el regalo.',
-      'Arma la rueda del año.',
+      'Arma la rueda del año y elige qué familia voluntaria recauda el primer cumple.',
       'Aprueba los cambios de fecha de cumple.',
       'Cuida los precios en Índice: carga la Cajita Feliz y, si el dólar o la nafta dicen "Sin actualizar", carga el precio antes de cada cumple.',
     ],
@@ -181,6 +181,11 @@ export const PREGUNTAS: Pregunta[] = [
     pregunta: '¿Qué pasa si un precio no se actualiza?',
     respuesta:
       'El dólar y la nafta se actualizan solos desde fuentes públicas. Si una deja de responder, la organización carga el precio a mano en Índice. Es importante hacerlo antes de cada cumple: el monto se fija con el precio del día hábil anterior y, si ese día no hay precio, el monto de ese cumple no se puede fijar.',
+  },
+  {
+    pregunta: '¿Me puede tocar recaudar dos veces?',
+    respuesta:
+      'No. La familia voluntaria recauda el primer cumple, así que su turno de siempre (el cumple que sigue al de su hijo) pasa a la familia del último cumple del año, que si no, no recaudaría nunca. Así cada familia recauda una vez.',
   },
   {
     pregunta: '¿Qué pasa si me sumo cuando el año ya empezó?',

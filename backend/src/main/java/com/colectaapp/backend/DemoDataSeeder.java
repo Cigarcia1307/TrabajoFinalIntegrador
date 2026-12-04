@@ -17,6 +17,7 @@ import com.colectaapp.backend.participantes.Beneficiario;
 import com.colectaapp.backend.participantes.Participante;
 import com.colectaapp.backend.participantes.ParticipanteRepository;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -25,7 +26,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Datos de demostración: 6 familias, la rueda 2026 con colectas en distintos estados,
+ * la votación cerrada y precios cargados. Se vuelven a escribir en cada arranque.
+ *
+ * Con el perfil "desde-cero" no se cargan: la app arranca vacía (ver InicioDesdeCero).
+ */
 @Component
+@Profile("!desde-cero")
 public class DemoDataSeeder implements CommandLineRunner {
 
     private static final int CICLO = 2026;
@@ -178,6 +186,9 @@ public class DemoDataSeeder implements CommandLineRunner {
                 completarColecta(colecta, "cerrada", 6250, 31250, 1, 6250,
                         aportes, LocalDate.of(2026, 6, 28));
             } else if ("Valentina".equals(colecta.getBeneficiarioNombre())) {
+                // Rotación justa: le tocaba a María, que ya recaudó la primera como voluntaria.
+                // Pasa a Ana (último cumple). Se fija acá para las bases armadas con la regla anterior.
+                colecta.setRecaudadorId(participantes.get("ana").getId());
                 completarColecta(colecta, "cerrada", 7100, 35500, 1, 7100,
                         aportes, LocalDate.of(2026, 9, 12));
             } else if ("Martina".equals(colecta.getBeneficiarioNombre())) {

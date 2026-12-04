@@ -17,6 +17,7 @@ import { MisHijosPage } from '../features/participantes/pages/MisHijosPage'
 import { MisDatosPage } from '../features/participantes/pages/MisDatosPage'
 import { VoluntariosPage } from '../features/participantes/pages/VoluntariosPage'
 import { ComoFuncionaPage } from '../features/ayuda/pages/ComoFuncionaPage'
+import { RuedaPage } from '../features/colectas/pages/RuedaPage'
 
 export const router = createBrowserRouter([
   {
@@ -39,6 +40,7 @@ export const router = createBrowserRouter([
           { index: true, element: <InicioPage /> },
           { path: 'colectas', element: <ColectasPage /> },
           { path: 'colectas/:id', element: <ColectaDetallePage /> },
+          { path: 'rueda', element: <RuedaPage /> },
           { path: 'grupo', element: <GrupoPage /> },
           { path: 'perfil', element: <PerfilPage /> },
           { path: 'mis-hijos', element: <MisHijosPage /> },
