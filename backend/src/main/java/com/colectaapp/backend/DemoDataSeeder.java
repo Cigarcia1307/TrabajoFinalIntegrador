@@ -7,6 +7,8 @@ import com.colectaapp.backend.colectas.CicloLectivoRepository;
 import com.colectaapp.backend.colectas.Colecta;
 import com.colectaapp.backend.colectas.ColectaRepository;
 import com.colectaapp.backend.colectas.ColectaService;
+import com.colectaapp.backend.colectas.PostulacionVoluntario;
+import com.colectaapp.backend.colectas.PostulacionVoluntarioRepository;
 import com.colectaapp.backend.congelamiento.PrecioReferencia;
 import com.colectaapp.backend.congelamiento.PrecioReferenciaRepository;
 import com.colectaapp.backend.indices.cotizaciones.CotizacionCargada;
@@ -42,6 +44,7 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final CicloLectivoRepository cicloRepository;
     private final ColectaRepository colectaRepository;
     private final ColectaService colectaService;
+    private final PostulacionVoluntarioRepository postulacionRepository;
     private final VotacionIndiceRepository votacionRepository;
     private final CotizacionCargadaRepository cotizacionCargadaRepository;
     private final PrecioReferenciaRepository precioReferenciaRepository;
@@ -52,6 +55,7 @@ public class DemoDataSeeder implements CommandLineRunner {
             CicloLectivoRepository cicloRepository,
             ColectaRepository colectaRepository,
             ColectaService colectaService,
+            PostulacionVoluntarioRepository postulacionRepository,
             VotacionIndiceRepository votacionRepository,
             CotizacionCargadaRepository cotizacionCargadaRepository,
             PrecioReferenciaRepository precioReferenciaRepository,
@@ -60,6 +64,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         this.cicloRepository = cicloRepository;
         this.colectaRepository = colectaRepository;
         this.colectaService = colectaService;
+        this.postulacionRepository = postulacionRepository;
         this.votacionRepository = votacionRepository;
         this.cotizacionCargadaRepository = cotizacionCargadaRepository;
         this.precioReferenciaRepository = precioReferenciaRepository;
@@ -70,6 +75,7 @@ public class DemoDataSeeder implements CommandLineRunner {
     public void run(String... args) {
         Map<String, Participante> participantes = crearParticipantes();
         crearCicloYColectas(participantes);
+        crearVoluntarios(participantes);
         crearVotacion(participantes.get("juan").getId());
         crearPrecios(participantes.get("juan").getEmail());
     }
@@ -249,6 +255,20 @@ public class DemoDataSeeder implements CommandLineRunner {
         }
 
         colecta.setAportes(aportes);
+    }
+
+    /**
+     * María se postuló como titular (recauda el primer cumple) y Diego como suplente.
+     * Solo si todavía no hay postulaciones: las que se hagan probando la app se respetan.
+     */
+    private void crearVoluntarios(Map<String, Participante> participantes) {
+        if (!postulacionRepository.findByCicloLectivo(CICLO).isEmpty()) {
+            return;
+        }
+        postulacionRepository.save(new PostulacionVoluntario(null, CICLO,
+                participantes.get("maria").getId(), "TITULAR", LocalDate.of(2026, 3, 1).atStartOfDay()));
+        postulacionRepository.save(new PostulacionVoluntario(null, CICLO,
+                participantes.get("diego").getId(), "SUPLENTE", LocalDate.of(2026, 3, 2).atStartOfDay()));
     }
 
     private void crearVotacion(String adminId) {
