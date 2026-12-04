@@ -2,6 +2,7 @@
 import {
   CalendarDays,
   CircleHelp,
+  FerrisWheel,
   House,
   LogOut,
   Scale,
@@ -10,19 +11,29 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
-import { cerrarSesion } from '../services/auth'
+import { cerrarSesion, obtenerUsuarioActual } from '../services/auth'
 import { LogoRueda } from '../components/marca/LogoRueda'
 import { BotonSubir } from '../components/ui'
 import { Bienvenida } from '../features/ayuda/components/Bienvenida'
 
-const secciones: { a: string; etiqueta: string; Icono: LucideIcon }[] = [
+type Seccion = { a: string; etiqueta: string; Icono: LucideIcon }
+
+const seccionesBase: Seccion[] = [
   { a: '/', etiqueta: 'Inicio', Icono: House },
   { a: '/colectas', etiqueta: 'Colectas', Icono: CalendarDays },
   { a: '/aportes', etiqueta: 'Aportes', Icono: Wallet },
   { a: '/grupo', etiqueta: 'Grupo', Icono: Users },
   { a: '/indice', etiqueta: 'Índice', Icono: Scale },
   { a: '/perfil', etiqueta: 'Perfil', Icono: UserRound },
+]
+
+/** La organizadora suma "Rueda" (armar y consultar la rueda del año), después de Colectas. */
+const seccionesOrganizadora: Seccion[] = [
+  ...seccionesBase.slice(0, 2),
+  { a: '/rueda', etiqueta: 'Rueda', Icono: FerrisWheel },
+  ...seccionesBase.slice(2),
 ]
 
 /**
@@ -32,6 +43,15 @@ const secciones: { a: string; etiqueta: string; Icono: LucideIcon }[] = [
  */
 export function AppLayout() {
   const navigate = useNavigate()
+  const [esOrganizadora, setEsOrganizadora] = useState(false)
+
+  useEffect(() => {
+    obtenerUsuarioActual()
+      .then((u) => setEsOrganizadora(u.rol === 'ADMINISTRADOR'))
+      .catch(() => undefined)
+  }, [])
+
+  const secciones = esOrganizadora ? seccionesOrganizadora : seccionesBase
 
   function salir() {
     cerrarSesion()
@@ -128,7 +148,7 @@ export function AppLayout() {
 
           <nav
               aria-label="Principal"
-              className="fixed inset-x-0 bottom-0 grid grid-cols-6 border-t border-borde bg-superficie px-1 pb-4 pt-2 md:hidden"
+              className={`fixed inset-x-0 bottom-0 grid ${esOrganizadora ? 'grid-cols-7' : 'grid-cols-6'} border-t border-borde bg-superficie px-1 pb-4 pt-2 md:hidden`}
           >
             {secciones.map(({ a, etiqueta, Icono }) => (
                 <NavLink

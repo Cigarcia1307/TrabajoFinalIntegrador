@@ -114,6 +114,60 @@ class ColectaServiceTest {
         verify(colectaRepository, never()).save(any());
     }
 
+    @Test
+    void conLaRuedaArmadaSinCobrosSePuedePasarElPrimerCumpleAlSuplente() {
+        when(colectaRepository.findByCicloLectivo(ANIO)).thenReturn(ruedaArmada("MARIA"));
+
+        assertThat(service.obtenerRueda(ANIO, null).sePuedeCambiarVoluntario()).isTrue();
+
+        service.cambiarVoluntario(ANIO, "JUAN");
+
+        ArgumentCaptor<Colecta> guardadas = ArgumentCaptor.forClass(Colecta.class);
+        verify(colectaRepository, times(3)).save(guardadas.capture());
+        // Se recalcula con la rotación justa: JUAN recauda la primera, su turno pasa a CARLOS.
+        assertThat(guardadas.getAllValues()).extracting(Colecta::getRecaudadorId)
+                .containsExactly("JUAN", "CARLOS", "MARIA");
+    }
+
+    @Test
+    void conCobrosRegistradosYaNoSePuedeCambiarElVoluntario() {
+        List<Colecta> armada = ruedaArmada("MARIA");
+        var pagado = com.colectaapp.backend.aportes.Aporte.nuevo("CARLOS");
+        pagado.setPagado(true);
+        armada.get(0).getAportes().add(pagado);
+        when(colectaRepository.findByCicloLectivo(ANIO)).thenReturn(armada);
+
+        assertThat(service.obtenerRueda(ANIO, null).sePuedeCambiarVoluntario()).isFalse();
+        assertThatThrownBy(() -> service.cambiarVoluntario(ANIO, "JUAN"))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(e -> assertThat(((ResponseStatusException) e).getStatusCode())
+                        .isEqualTo(HttpStatus.CONFLICT));
+        verify(colectaRepository, never()).save(any());
+    }
+
+    /** La rueda de prueba ya armada: Tomás (JUAN), Sofía (MARIA), Valentina (CARLOS). */
+    private static List<Colecta> ruedaArmada(String voluntario) {
+        var asignacion = new AsignacionRecaudadorService()
+                .asignarRecaudadores(List.of("JUAN", "MARIA", "CARLOS"), voluntario);
+        String[][] datos = {{"Tomás", "JUAN", "2027-03-20"}, {"Sofía", "MARIA", "2027-06-30"},
+                {"Valentina", "CARLOS", "2027-09-15"}};
+        List<Colecta> colectas = new java.util.ArrayList<>();
+        for (int i = 0; i < datos.length; i++) {
+            Colecta c = new Colecta();
+            c.setCicloLectivo(ANIO);
+            c.setBeneficiarioNombre(datos[i][0]);
+            c.setPadreId(datos[i][1]);
+            c.setFechaCumpleanos(LocalDate.parse(datos[i][2]));
+            c.setRecaudadorId(asignacion.recaudadores().get(i));
+            c.setOrdenEnLaRueda(i + 1);
+            c.setEsPrimeraVoluntaria(i == 0);
+            c.setEstadoColecta("en_recaudacion");
+            c.setActivo(true);
+            colectas.add(c);
+        }
+        return colectas;
+    }
+
     private static Participante familia(String id, String nombre, String hijo, LocalDate nacimiento) {
         Participante p = new Participante();
         p.setId(id);

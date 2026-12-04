@@ -43,6 +43,16 @@ public class CicloLectivoController {
         return colectaService.obtenerRueda(anio, voluntarioId);
     }
 
+    /** Cambia quién recauda el primer cumple, con la rueda ya armada y sin cobros todavía. */
+    @PutMapping("/{anio}/rueda/voluntario")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void cambiarVoluntario(
+            @PathVariable int anio,
+            @RequestParam String participanteId) {
+
+        colectaService.cambiarVoluntario(anio, participanteId);
+    }
+
     /** Arma la rueda del año. Solo una vez por ciclo. */
     @PostMapping("/{anio}")
     @ResponseStatus(HttpStatus.CREATED)

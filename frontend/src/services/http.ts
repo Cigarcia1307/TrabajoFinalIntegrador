@@ -101,4 +101,5 @@ export const api = {
     pedir<T>('PUT', ruta, cuerpo),
   patch: <T>(ruta: string, cuerpo?: unknown) =>
     pedir<T>('PATCH', ruta, cuerpo),
+  delete: <T>(ruta: string) => pedir<T>('DELETE', ruta),
 }

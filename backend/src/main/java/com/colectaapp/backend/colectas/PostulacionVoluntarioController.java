@@ -51,6 +51,30 @@ public class PostulacionVoluntarioController {
         return service.postularse(anio, participante.getId());
     }
 
+    // Bajarse como voluntario.
+    @DeleteMapping("/{anio}/mi-postulacion")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void cancelar(
+            @PathVariable int anio,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        if (jwt == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Debés iniciar sesión para bajarte como voluntario"
+            );
+        }
+
+        var participante = participanteRepository
+                .findByEmail(jwt.getSubject())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Participante no encontrado"
+                ));
+
+        service.cancelar(anio, participante.getId());
+    }
+
     // Consultar mi postulación para un ciclo lectivo.
     @GetMapping("/{anio}/mi-postulacion")
     public Optional<PostulacionVoluntario> obtenerMiPostulacion(

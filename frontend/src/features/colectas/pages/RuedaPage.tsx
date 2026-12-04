@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { ArrowRight, HandCoins, Info, TriangleAlert } from 'lucide-react'
 import { AvisoExito, Boton, Card, EncabezadoPagina } from '../../../components/ui'
 import { colorCumpleanero } from '../../../lib/confeti'
+import { VoluntariosDeLaRueda } from '../components/VoluntariosDeLaRueda'
 import { armarRueda, listarCiclos, obtenerRueda, obtenerUsuarioActual } from '../../../services'
 import type { ColectaDeLaRueda, RuedaDelAnio } from '../../../types/api'
 
@@ -239,6 +240,8 @@ export function RuedaPage() {
           )}
         </div>
       )}
+
+      {rueda && armada && <VoluntariosDeLaRueda rueda={rueda} onCambio={() => setVersion((v) => v + 1)} />}
 
       {armada && (
         <Link

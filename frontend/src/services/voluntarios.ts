@@ -35,3 +35,16 @@ export async function obtenerMiPostulacion(
         `/api/voluntarios/${anio}/mi-postulacion`
     )
 }
+
+/**
+ * DELETE /api/voluntarios/{anio}/mi-postulacion
+ * Se baja como voluntario. Si era titular, el suplente pasa a titular; si la rueda ya
+ * está armada y recaudaba el primer cumple, ese cumple pasa al suplente.
+ */
+export async function cancelarPostulacion(
+    anio: number
+): Promise<void> {
+    return api.delete<void>(
+        `/api/voluntarios/${anio}/mi-postulacion`
+    )
+}

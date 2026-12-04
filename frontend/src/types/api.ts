@@ -66,6 +66,8 @@ export interface RuedaDelAnio {
   /** Familias sin hijos cargados: no van a tener colecta. */
   familiasSinHijos: string[]
   colectas: ColectaDeLaRueda[]
+  /** Rueda armada pero sin cobros todavía: se puede cambiar quién recauda el primer cumple. */
+  sePuedeCambiarVoluntario: boolean
 }
 
 export interface ColectaDeLaRueda {

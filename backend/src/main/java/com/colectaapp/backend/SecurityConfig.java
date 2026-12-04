@@ -104,6 +104,10 @@ public class SecurityConfig {
                                                                 "/api/ciclos/*/rueda")
                                                 .hasRole("ADMINISTRADOR")
                                                 .requestMatchers(
+                                                                HttpMethod.PUT,
+                                                                "/api/ciclos/*/rueda/voluntario")
+                                                .hasRole("ADMINISTRADOR")
+                                                .requestMatchers(
                                                                 HttpMethod.POST,
                                                                 "/api/voluntarios/*")
                                                 .hasRole("PARTICIPANTE")
