@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { ArrowRight, Info, TriangleAlert } from 'lucide-react'
+import { ArrowRight, HandCoins, Info, TriangleAlert } from 'lucide-react'
 import { AvisoExito, Boton, Card, EncabezadoPagina } from '../../../components/ui'
 import { colorCumpleanero } from '../../../lib/confeti'
 import { armarRueda, listarCiclos, obtenerRueda, obtenerUsuarioActual } from '../../../services'
@@ -188,9 +188,13 @@ export function RuedaPage() {
               cumples.
             </p>
           ) : (
-            <ol className="flex flex-col divide-y divide-borde">
-              {rueda.colectas.map((c) => (
-                <FilaColecta key={`${c.orden}-${c.beneficiarioNombre}`} colecta={c} />
+            <ol className="flex flex-col">
+              {rueda.colectas.map((c, i) => (
+                <FilaColecta
+                  key={`${c.orden}-${c.beneficiarioNombre}`}
+                  colecta={c}
+                  ultima={i === rueda.colectas.length - 1}
+                />
               ))}
             </ol>
           )}
@@ -254,35 +258,70 @@ function fechaLarga(iso: string): string {
   return new Date(a, m - 1, d).toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })
 }
 
-function FilaColecta({ colecta: c }: { colecta: ColectaDeLaRueda }) {
+function fechaPartes(iso: string): { dia: number; mes: string } {
+  const [a, m, d] = iso.split('-').map(Number)
+  const mes = new Date(a, m - 1, d).toLocaleDateString('es-AR', { month: 'short' }).replace('.', '')
+  return { dia: d, mes }
+}
+
+/**
+ * Un cumple de la rueda: tarjeta con el color del cumpleañero, unida a la siguiente
+ * por una línea (la rueda avanza de un cumple al otro).
+ */
+function FilaColecta({ colecta: c, ultima }: { colecta: ColectaDeLaRueda; ultima: boolean }) {
+  const color = colorCumpleanero(c.orden)
+  const { dia, mes } = fechaPartes(c.fechaCumpleanos)
   return (
-    <li className="flex items-start gap-4 py-4 first:pt-0 last:pb-0">
+    <li className="relative flex gap-3 pb-4 last:pb-0 sm:gap-4">
+      {!ultima && (
+        <span
+          aria-hidden
+          className="absolute top-10 bottom-0 left-5 w-0.5 sm:top-12 sm:left-6 -translate-x-1/2 border-l-2 border-dashed border-borde"
+        />
+      )}
       <span
-        className={`flex size-10 shrink-0 items-center justify-center rounded-full font-extrabold text-tinta ${colorCumpleanero(c.orden).bg}`}
+        className={`relative z-10 flex size-10 shrink-0 sm:size-12 items-center justify-center rounded-full text-lead font-extrabold text-tinta shadow-sutil ring-4 ring-superficie ${color.bg}`}
       >
         {c.orden}
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-        <div className="min-w-0">
-          <p className="font-extrabold">
-            {c.beneficiarioNombre} <span className="font-bold text-texto-suave">· {fechaLarga(c.fechaCumpleanos)}</span>
+
+      <article
+        className={`flex min-w-0 flex-1 flex-col gap-3 rounded-card border-l-8 p-4 ${color.borde}`}
+        style={{ background: `color-mix(in srgb, var(--color-confeti-${color.nombre}) 16%, var(--color-superficie))` }}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="text-lead font-extrabold">{c.beneficiarioNombre}</h3>
+            <p className="text-caption text-texto-suave">
+              Familia <span className="font-bold text-tinta">{c.padreNombre}</span>
+            </p>
+          </div>
+          <p
+            className="flex shrink-0 flex-col items-center rounded-control bg-superficie px-3 py-1 leading-none shadow-sutil"
+            aria-label={fechaLarga(c.fechaCumpleanos)}
+          >
+            <span className="text-h3 font-extrabold">{dia}</span>
+            <span className="text-caption font-bold text-texto-suave uppercase">{mes}</span>
           </p>
-          <p className="text-caption text-texto-suave">Familia {c.padreNombre}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-          <p className="text-body">
-            Recauda <strong>{c.recaudadorNombre ?? 'sin elegir'}</strong>
+
+        <div className="flex flex-wrap items-center gap-2 rounded-control bg-superficie/80 px-3 py-2">
+          <p className="flex min-w-0 items-start gap-2 text-body">
+            <HandCoins size={18} className="mt-0.5 shrink-0" aria-hidden />
+            <span>
+              Recauda <strong>{c.recaudadorNombre ?? 'sin elegir'}</strong>
+            </span>
           </p>
           {c.esPrimeraVoluntaria && (
-            <span className="rounded-full bg-confeti-lila/40 px-2.5 py-0.5 text-caption font-bold">Voluntario</span>
+            <span className="rounded-full bg-confeti-lila/50 px-2.5 py-0.5 text-caption font-bold">Voluntario</span>
           )}
           {c.turnoCedido && (
-            <span className="rounded-full bg-confeti-turquesa/40 px-2.5 py-0.5 text-caption font-bold">
+            <span className="rounded-full bg-confeti-turquesa/50 px-2.5 py-0.5 text-caption font-bold">
               Rotación justa
             </span>
           )}
         </div>
-      </div>
+      </article>
     </li>
   )
 }
