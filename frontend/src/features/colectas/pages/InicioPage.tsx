@@ -14,6 +14,7 @@ import { LogoRueda } from '../../../components/marca/LogoRueda'
 import { PrimerosPasos } from '../components/PrimerosPasos'
 import { AvisoPedidos } from '../components/AvisoPedidos'
 import { AvisosFamilia } from '../components/AvisosFamilia'
+import { AvisoPrecios } from '../components/AvisoPrecios'
 
 export function InicioPage() {
   const navigate = useNavigate()
@@ -71,6 +72,7 @@ export function InicioPage() {
 
         {/* Pedidos que esperan al organizador: lo primero que ve al entrar */}
         <AvisoPedidos />
+        <AvisoPrecios />
         <AvisosFamilia />
 
         {/* Bienvenida */}

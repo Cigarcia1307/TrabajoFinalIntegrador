@@ -124,6 +124,11 @@ function EtiquetaEstado({ estado, fecha }: { estado: EstadoPrecio; fecha?: strin
       Icono: CheckCircle2,
       texto: 'Al día · se actualiza solo',
     },
+    'respaldo-manual': {
+      clase: 'bg-pendiente-bg text-pendiente',
+      Icono: Hand,
+      texto: `La fuente automática no responde: se usa el precio que cargaste el ${desde}.`,
+    },
     'falla-automatica': {
       clase: 'bg-error-bg text-error',
       Icono: TriangleAlert,

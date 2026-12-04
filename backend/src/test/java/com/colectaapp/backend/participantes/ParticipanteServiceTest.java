@@ -329,6 +329,28 @@ class ParticipanteServiceTest {
     }
 
     @Test
+    void noSePuedeAgregarUnChicoDeJardin() {
+        // Cumple 4 este año: todavía está en el jardín.
+        Beneficiario beneficiario = new Beneficiario("Hijo", LocalDate.of(LocalDate.now().getYear() - 4, 3, 1));
+
+        assertThatThrownBy(() -> service.agregarBeneficiario(CARLOS_ID, beneficiario, CARLOS_EMAIL))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(error -> assertThat(estado(error)).isEqualTo(HttpStatus.BAD_REQUEST.value()));
+
+        verify(repository, never()).save(any(Participante.class));
+    }
+
+    @Test
+    void seAceptaUnChicoDePrimerGradoQueTodaviaNoCumplioSeis() {
+        // Cumple 6 el 31/12 de este año: en marzo tiene 5 y ya está en primer grado.
+        Beneficiario beneficiario = new Beneficiario("Hijo", LocalDate.of(LocalDate.now().getYear() - 6, 12, 31));
+
+        Participante actualizado = service.agregarBeneficiario(CARLOS_ID, beneficiario, CARLOS_EMAIL);
+
+        assertThat(actualizado.getHijos()).containsExactly(beneficiario);
+    }
+
+    @Test
     void noSePuedeSolicitarCambioAFechaImposible() {
         carlos.getHijos().add(new Beneficiario("Hijo", LocalDate.of(2018, 4, 12)));
 
