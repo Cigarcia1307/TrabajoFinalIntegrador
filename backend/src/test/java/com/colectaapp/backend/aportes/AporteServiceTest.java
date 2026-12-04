@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -273,5 +274,92 @@ class AporteServiceTest {
     /** Código HTTP de una ResponseStatusException (403, 409, ...). */
     private static int estado(Throwable e) {
         return ((ResponseStatusException) e).getStatusCode().value();
+    }
+
+    @Nested
+    @DisplayName("Cierre de la colecta")
+    class Cierre {
+
+        private final LocalDate cumple = LocalDate.of(2027, 3, 20);
+
+        @BeforeEach
+        void conCumple() {
+            colecta.setFechaCumpleanos(cumple);
+            colecta.setActivo(true);
+            when(colectaRepository.findAll()).thenReturn(List.of(colecta));
+        }
+
+        private void responder(String padreId, Boolean participa, boolean pagado) {
+            service.obtenerAportes(COLECTA, email(CARLOS));
+            Aporte aporte = colecta.getAportes().stream()
+                    .filter(a -> a.getPadreId().equals(padreId)).findFirst().orElseThrow();
+            aporte.setParticipa(participa);
+            aporte.setPagado(pagado);
+        }
+
+        @Test
+        @DisplayName("se cierra sola cuando todos los que participan pagaron")
+        void cierraCuandoTodosPagaron() {
+            responder(MARIA, true, true);
+            responder(CARLOS, false, false);
+
+            int cerradas = service.cerrarColectasQueCorresponde(cumple.plusDays(2));
+
+            assertThat(cerradas).isEqualTo(1);
+            assertThat(colecta.getEstadoColecta()).isEqualTo("cerrada");
+            assertThat(colecta.getMotivoCierre()).isEqualTo("todos_pagaron");
+            assertThat(colecta.getFechaCierre()).isEqualTo(cumple.plusDays(2));
+        }
+
+        @Test
+        @DisplayName("si alguien no eligió todavía, sigue abierta")
+        void siguenAbiertaSiFaltaDecidir() {
+            responder(MARIA, true, true);
+
+            assertThat(service.cerrarColectasQueCorresponde(cumple.plusDays(2))).isZero();
+            assertThat(colecta.getEstadoColecta()).isEqualTo("en_recaudacion");
+        }
+
+        @Test
+        @DisplayName("a los 30 días se cierra igual: quien no pagó queda registrado y quien no eligió, como que no participó")
+        void cierraPorPlazo() {
+            responder(MARIA, true, false);
+
+            service.cerrarColectasQueCorresponde(cumple.plusDays(AporteService.DIAS_HASTA_EL_CIERRE));
+
+            assertThat(colecta.getEstadoColecta()).isEqualTo("cerrada");
+            assertThat(colecta.getMotivoCierre()).isEqualTo("plazo");
+            Aporte maria = colecta.getAportes().stream().filter(a -> a.getPadreId().equals(MARIA)).findFirst().orElseThrow();
+            assertThat(maria.getParticipa()).isTrue();
+            assertThat(maria.isPagado()).isFalse();
+            Aporte carlos = colecta.getAportes().stream().filter(a -> a.getPadreId().equals(CARLOS)).findFirst().orElseThrow();
+            assertThat(carlos.getParticipa()).isFalse();
+        }
+
+        @Test
+        @DisplayName("el recaudador puede cerrarla antes")
+        void elRecaudadorLaCierra() {
+            Colecta cerrada = service.cerrarPorRecaudador(COLECTA, email(CARLOS));
+
+            assertThat(cerrada.getEstadoColecta()).isEqualTo("cerrada");
+            assertThat(cerrada.getMotivoCierre()).isEqualTo("recaudador");
+        }
+
+        @Test
+        @DisplayName("otra familia no la puede cerrar")
+        void otraFamiliaNoLaCierra() {
+            assertThatThrownBy(() -> service.cerrarPorRecaudador(COLECTA, email(MARIA)))
+                    .isInstanceOf(ResponseStatusException.class);
+            assertThat(colecta.getEstadoColecta()).isEqualTo("en_recaudacion");
+        }
+
+        @Test
+        @DisplayName("sin monto fijado no se puede cerrar a mano")
+        void sinMontoNoSeCierra() {
+            colecta.setMontoIndividualPesos(0);
+
+            assertThatThrownBy(() -> service.cerrarPorRecaudador(COLECTA, email(CARLOS)))
+                    .isInstanceOf(ResponseStatusException.class);
+        }
     }
 }

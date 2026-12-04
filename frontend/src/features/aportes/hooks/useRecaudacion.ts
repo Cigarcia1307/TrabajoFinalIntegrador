@@ -3,6 +3,7 @@ import { avisarCambioAporte, useCambiosAporte } from '../lib/cambiosAporte'
 import {
   ErrorApi,
   actualizarAporte,
+  cerrarColecta,
   estaCongelado,
   listarIndices,
   listarParticipantes,
@@ -109,5 +110,18 @@ export function useRecaudacion(colectaId: string) {
     [colectaId],
   )
 
-  return { estado, guardandoId, errorAccion, marcarPago }
+  /** El recaudador cierra la colecta antes del cierre automático. */
+  const cerrar = useCallback(async () => {
+    setErrorAccion(null)
+    try {
+      await cerrarColecta(colectaId)
+      avisarCambioAporte(colectaId)
+      return true
+    } catch (e) {
+      setErrorAccion(e instanceof Error ? e.message : 'No se pudo cerrar la colecta')
+      return false
+    }
+  }, [colectaId])
+
+  return { estado, guardandoId, errorAccion, marcarPago, cerrar }
 }

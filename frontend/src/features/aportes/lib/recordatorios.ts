@@ -43,6 +43,15 @@ export function fechaLimitePagoISO(fechaCumpleanos: string): string {
 }
 
 /** El plazo vence al terminar su fecha límite; no impide registrar pagos después. */
+/** Días después del cumple en que la colecta se cierra sola (AporteService.DIAS_HASTA_EL_CIERRE). */
+export const DIAS_HASTA_EL_CIERRE = 30
+
+/** Último día en que la colecta sigue abierta si nadie la cierra antes. */
+export function fechaCierreAutomaticoISO(fechaCumpleanos: string): string {
+  const [a, m, d] = fechaCumpleanos.split('-').map(Number)
+  return new Date(a, m - 1, d + DIAS_HASTA_EL_CIERRE).toLocaleDateString('en-CA')
+}
+
 export function vencioPlazoPago(fechaCumpleanos: string, hoy: string = hoyISO()): boolean {
   return hoy > fechaLimitePagoISO(fechaCumpleanos)
 }

@@ -1,5 +1,5 @@
 // Módulo 6 · Aportes y Pagos (Eugenia)
-import type { Aporte, CambioAporte, ResumenColecta } from '../types/api'
+import type { Aporte, CambioAporte, Colecta, ResumenColecta } from '../types/api'
 import { USAR_MOCKS } from './config'
 import { ErrorApi, noEncontrado, prohibido } from './errores'
 import { api } from './http'
@@ -78,6 +78,31 @@ export async function actualizarAporte(
     aporte.fechaPago = cambio.pagado ? new Date().toISOString().slice(0, 10) : null
   }
   return responder(aporte)
+}
+
+/**
+ * POST /api/colectas/{id}/cerrar — solo el recaudador, con el monto ya fijado.
+ * Quien participaba y no pagó queda registrado; quien no eligió queda como que no participó.
+ */
+export async function cerrarColecta(colectaId: string): Promise<Colecta> {
+  if (!USAR_MOCKS) return api.post(`/api/colectas/${colectaId}/cerrar`, {})
+
+  const c = buscarColecta(colectaId)
+  if (!esRecaudador(c, idUsuarioMock())) throw prohibido('Solo el recaudador puede cerrar la colecta')
+  if (c.estadoColecta === 'cerrada') throw new ErrorApi(409, 'La colecta ya está cerrada')
+  if (c.montoIndividualPesos <= 0)
+    throw new ErrorApi(409, 'Todavía no se fijó el monto: la colecta se puede cerrar desde el día anterior al cumple')
+  c.aportes.forEach((a) => {
+    if (a.participa === null) a.participa = false
+  })
+  Object.assign(c, {
+    estadoColecta: 'cerrada',
+    fechaCierre: new Date().toLocaleDateString('en-CA'),
+    motivoCierre: 'recaudador',
+  })
+  const copia: Partial<typeof c> = { ...c }
+  delete copia.aportes
+  return responder(copia as Colecta)
 }
 
 /** GET /api/colectas/{id}/resumen — solo el recaudador. */

@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { MessageCircle } from 'lucide-react'
+import { Lock, MessageCircle } from 'lucide-react'
 import { AvatarCumpleanero, Boton, Card, PillEstado, type Estado } from '../../../components/ui'
 import { formatearARS, formatearFechaCorta, formatearFechaLarga } from '../../../lib/formato'
-import type { Aporte } from '../../../types/api'
+import type { Aporte, Colecta } from '../../../types/api'
 import { useRecaudacion, type FilaAporte } from '../hooks/useRecaudacion'
 import {
+  DIAS_HASTA_EL_CIERRE,
+  fechaCierreAutomaticoISO,
   fechaLimitePagoISO,
   mensajeIndividual,
   mensajeParaGrupo,
@@ -13,9 +15,9 @@ import {
 import { BotonCopiar } from './BotonCopiar'
 import { ResumenRecaudacion } from './ResumenRecaudacion'
 
-function estadoDe(a: Aporte): { estado: Estado; etiqueta: string } {
+function estadoDe(a: Aporte, cerrada: boolean): { estado: Estado; etiqueta: string } {
   if (a.pagado) return { estado: 'pagado', etiqueta: a.fechaPago ? `Pagó el ${formatearFechaCorta(a.fechaPago)}` : 'Pagó' }
-  if (a.participa === true) return { estado: 'pendiente', etiqueta: 'Pendiente' }
+  if (a.participa === true) return cerrada ? { estado: 'error', etiqueta: 'No pagó' } : { estado: 'pendiente', etiqueta: 'Pendiente' }
   if (a.participa === false) return { estado: 'no-participa', etiqueta: 'No participa' }
   return { estado: 'pendiente', etiqueta: 'Sin responder' }
 }
@@ -27,7 +29,7 @@ function estadoDe(a: Aporte): { estado: Estado; etiqueta: string } {
  * Uso: <PanelRecaudador colectaId={colecta.id} />
  */
 export function PanelRecaudador({ colectaId }: { colectaId: string }) {
-  const { estado, guardandoId, errorAccion, marcarPago } = useRecaudacion(colectaId)
+  const { estado, guardandoId, errorAccion, marcarPago, cerrar } = useRecaudacion(colectaId)
 
   if (estado.tipo === 'cargando') {
     return <Card className="h-64 animate-pulse" aria-busy="true" />
@@ -84,6 +86,7 @@ export function PanelRecaudador({ colectaId }: { colectaId: string }) {
         <div className="flex flex-col gap-6">
           <ResumenRecaudacion resumen={resumen} congelado={congelado} />
           {puedeRecordar && <RecordatorioGrupo texto={mensajeParaGrupo(datosMensaje)} />}
+          <CierreColecta colecta={colecta} congelado={congelado} onCerrar={cerrar} />
         </div>
 
         <section aria-label="Estado de cada participante">
@@ -98,6 +101,7 @@ export function PanelRecaudador({ colectaId }: { colectaId: string }) {
             <FilaParticipante
               key={fila.aporte.padreId}
               fila={fila}
+              cerrada={!abierta}
               puedeMarcar={abierta && congelado}
               mensaje={
                 puedeRecordar && fila.participante && esFaltante(fila.aporte)
@@ -112,6 +116,86 @@ export function PanelRecaudador({ colectaId }: { colectaId: string }) {
         </section>
       </div>
     </Card>
+  )
+}
+
+const MOTIVO_CIERRE: Record<string, string> = {
+  todos_pagaron: 'se cerró sola porque pagaron todos',
+  plazo: `se cerró sola a los ${DIAS_HASTA_EL_CIERRE} días del cumple`,
+  recaudador: 'la cerraste vos',
+}
+
+/**
+ * Cierre de la colecta. Abierta: cuándo se cierra sola y el botón para cerrarla antes.
+ * Cerrada: cuándo y por qué se cerró.
+ */
+function CierreColecta({
+  colecta,
+  congelado,
+  onCerrar,
+}: {
+  colecta: Colecta
+  congelado: boolean
+  onCerrar: () => Promise<boolean>
+}) {
+  const [confirmando, setConfirmando] = useState(false)
+  const [cerrando, setCerrando] = useState(false)
+
+  if (colecta.estadoColecta === 'cerrada') {
+    return (
+      <p className="flex items-start gap-2 rounded-control bg-no-participa-bg p-3 text-caption text-tinta">
+        <Lock size={16} className="mt-0.5 shrink-0" aria-hidden />
+        <span>
+          <strong>Colecta cerrada</strong>
+          {colecta.fechaCierre && ` el ${formatearFechaCorta(colecta.fechaCierre)}`}
+          {colecta.motivoCierre && `: ${MOTIVO_CIERRE[colecta.motivoCierre]}`}. Ya no se registran pagos.
+        </span>
+      </p>
+    )
+  }
+  if (!congelado) return null
+
+  return (
+    <section aria-labelledby="titulo-cierre" className="flex flex-col gap-3 rounded-control border border-borde p-4">
+      <div>
+        <h3 id="titulo-cierre" className="flex items-center gap-2 font-extrabold">
+          <Lock size={16} aria-hidden />
+          Cerrar la colecta
+        </h3>
+        <p className="text-caption text-texto-suave">
+          Se cierra sola cuando pagan todos, o el {formatearFechaCorta(fechaCierreAutomaticoISO(colecta.fechaCumpleanos))}
+          {' '}aunque falten pagos. Si ya compraste el regalo, podés cerrarla ahora.
+        </p>
+      </div>
+      {!confirmando ? (
+        <Boton variante="secundario" className="w-full sm:w-fit" onClick={() => setConfirmando(true)}>
+          Cerrar colecta
+        </Boton>
+      ) : (
+        <div className="flex flex-col gap-3 rounded-control bg-crema p-3">
+          <p className="text-caption">
+            <strong>¿Cerrás la colecta?</strong> Quien participaba y no pagó queda registrado como "No pagó", y quien no
+            respondió, como que no participó. Después no se pueden registrar más pagos.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Boton
+              disabled={cerrando}
+              onClick={async () => {
+                setCerrando(true)
+                const ok = await onCerrar()
+                setCerrando(false)
+                if (ok) setConfirmando(false)
+              }}
+            >
+              {cerrando ? 'Cerrando…' : 'Sí, cerrar'}
+            </Boton>
+            <Boton variante="secundario" disabled={cerrando} onClick={() => setConfirmando(false)}>
+              Cancelar
+            </Boton>
+          </div>
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -148,6 +232,7 @@ function RecordatorioGrupo({ texto }: { texto: string }) {
 
 interface FilaProps {
   fila: FilaAporte
+  cerrada: boolean
   puedeMarcar: boolean
   /** Recordatorio individual para copiar, o null si no corresponde. */
   mensaje: string | null
@@ -155,9 +240,9 @@ interface FilaProps {
   onMarcar: (pagado: boolean) => void
 }
 
-function FilaParticipante({ fila, puedeMarcar, mensaje, guardando, onMarcar }: FilaProps) {
+function FilaParticipante({ fila, cerrada, puedeMarcar, mensaje, guardando, onMarcar }: FilaProps) {
   const { aporte, participante } = fila
-  const { estado, etiqueta } = estadoDe(aporte)
+  const { estado, etiqueta } = estadoDe(aporte, cerrada)
   const nombre = participante ? `${participante.nombre} ${participante.apellido}` : 'Participante'
   const [confirmandoDeshacer, setConfirmandoDeshacer] = useState(false)
 

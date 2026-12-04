@@ -133,7 +133,11 @@ function Estados({ datos }: { datos: DatosMiAporte }) {
       ) : aporte.participa === false ? (
         <PillEstado estado="no-participa" />
       ) : aporte.participa === true ? (
-        <PillEstado estado="pendiente" />
+        datos.colecta.estadoColecta === 'cerrada' ? (
+          <PillEstado estado="error" etiqueta="No pagaste · colecta cerrada" />
+        ) : (
+          <PillEstado estado="pendiente" />
+        )
       ) : null}
     </div>
   )
