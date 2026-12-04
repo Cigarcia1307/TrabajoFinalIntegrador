@@ -3,7 +3,7 @@ import './Bienvenida.css'
 import { Link } from 'react-router'
 import { X } from 'lucide-react'
 import { Boton } from '../../../components/ui'
-import { obtenerUsuarioActual } from '../../../services'
+import { marcarBienvenidaVista, obtenerUsuarioActual } from '../../../services'
 import { ANIO, IDEA, IDEA_EN_UNA_FRASE, PARA_QUIEN_CORTO, ROLES } from '../contenido'
 import { DibujoRueda } from './DibujoRueda'
 import { Chip } from './piezas'
@@ -12,8 +12,9 @@ import { EVENTO_BIENVENIDA } from '../bienvenida'
 
 /**
  * Bienvenida del primer ingreso: 4 pantallas cortas con la idea, los roles y el año.
- * Se muestra una sola vez por persona (se recuerda en este navegador), se puede saltar
- * en cualquier momento y se vuelve a ver desde "¿Cómo funciona?".
+ * Se muestra una sola vez por persona: se guarda en su cuenta (vale en cualquier navegador o
+ * computadora) y, como respaldo, en este navegador. Se puede saltar en cualquier momento y
+ * se vuelve a ver desde "¿Cómo funciona?".
  */
 
 const clave = (usuarioId: string) => `colectaapp.bienvenidaVista.${usuarioId}`
@@ -68,7 +69,13 @@ export function Bienvenida() {
       .then((usuario) => {
         if (!vigente) return
         setUsuarioId(usuario.id)
-        if (!yaLaVio(usuario.id)) abrir()
+        if (usuario.bienvenidaVista) return
+        if (yaLaVio(usuario.id)) {
+          // La vio antes de que se guardara en la cuenta: se anota ahí, sin volver a mostrarla.
+          marcarBienvenidaVista().catch(() => undefined)
+          return
+        }
+        abrir()
       })
       .catch(() => undefined)
 
@@ -85,7 +92,11 @@ export function Bienvenida() {
     <dialog
       ref={dialogo}
       aria-labelledby="titulo-bienvenida"
-      onClose={() => usuarioId && marcarVista(usuarioId)}
+      onClose={() => {
+        if (!usuarioId) return
+        marcarVista(usuarioId)
+        marcarBienvenidaVista().catch(() => undefined)
+      }}
       onCancel={(e) => {
         // Escape: cerrar con la misma animación que "Saltar".
         e.preventDefault()

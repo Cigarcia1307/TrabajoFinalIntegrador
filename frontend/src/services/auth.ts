@@ -16,6 +16,7 @@ interface AuthResponse {
   rol: Rol
   /** Id del participante. Necesario para aportes y recaudador. */
   id?: string
+  bienvenidaVista?: boolean
 }
 
 interface LoginRequest {
@@ -97,6 +98,14 @@ export async function crearInvitacion(
   )
 }
 
+/**
+ * PATCH /api/auth/me/bienvenida — el tutorial de bienvenida ya se vio: no se muestra de nuevo,
+ * en ningún navegador. En mocks se recuerda solo en este navegador (ver Bienvenida.tsx).
+ */
+export async function marcarBienvenidaVista(): Promise<void> {
+  if (!USAR_MOCKS) await api.patch('/api/auth/me/bienvenida')
+}
+
 export function cerrarSesion(): void {
   guardarToken(null)
 }
@@ -111,6 +120,7 @@ export async function obtenerUsuarioActual(): Promise<UsuarioActual> {
       apellido: respuesta.apellido ?? '',
       email: respuesta.email,
       rol: respuesta.rol,
+      bienvenidaVista: respuesta.bienvenidaVista ?? false,
     }
   }
 
