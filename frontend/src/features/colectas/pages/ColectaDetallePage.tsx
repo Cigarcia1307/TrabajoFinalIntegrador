@@ -1,7 +1,9 @@
 
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import type { Colecta } from '../../../types/api'
+import type { Colecta, Participante } from '../../../types/api'
+import { obtenerUsuarioActual } from '../../../services/auth'
+import { PagosOrganizacion } from '../components/PagosOrganizacion'
 import { obtenerColecta } from '../../../services/colectas'
 import { listarParticipantes } from '../../../services/participantes'
 import { AvatarCumpleanero, Card, EncabezadoPagina } from '../../../components/ui'
@@ -13,6 +15,14 @@ export function ColectaDetallePage() {
     const [colecta, setColecta] = useState<Colecta | null>(null)
     const [nombreRecaudador, setNombreRecaudador] = useState('Sin asignar')
     const [nombrePadre, setNombrePadre] = useState('')
+    const [participantes, setParticipantes] = useState<Participante[]>([])
+    const [esOrganizadora, setEsOrganizadora] = useState(false)
+
+    useEffect(() => {
+        obtenerUsuarioActual()
+            .then((u) => setEsOrganizadora(u.rol === 'ADMINISTRADOR'))
+            .catch(() => undefined)
+    }, [])
     const [cargando, setCargando] = useState(true)
     const [error, setError] = useState('')
 
@@ -37,6 +47,7 @@ export function ColectaDetallePage() {
 
                 if (vigente) {
                     setColecta(datos)
+                    setParticipantes(participantes)
                     setNombrePadre(padre ? `${padre.nombre} ${padre.apellido}` : '—')
                     setNombreRecaudador(
                         recaudador
@@ -129,6 +140,10 @@ export function ColectaDetallePage() {
                         <Dato titulo="Lugar en la rueda" valor={`${colecta.ordenEnLaRueda}.º · ciclo ${colecta.cicloLectivo}`} />
                     </dl>
                 </Card>
+            )}
+
+            {!cargando && colecta && esOrganizadora && (
+                <PagosOrganizacion colecta={colecta} participantes={participantes} />
             )}
         </div>
     )

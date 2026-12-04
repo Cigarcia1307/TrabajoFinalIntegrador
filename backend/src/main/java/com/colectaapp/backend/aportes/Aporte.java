@@ -31,8 +31,31 @@ public class Aporte {
 
     private boolean pagado;
 
+    /** "2026-11-23": cuándo la familia avisó que transfirió (null si no avisó). */
+    @Field("transferencia_informada_el")
+    private String transferenciaInformadaEl;
+
+    /** Número de operación que informó la familia (opcional). */
+    @Field("numero_operacion")
+    private String numeroOperacion;
+
+    /** "2026-11-25": cuándo la organización anuló un pago confirmado (null si nunca). */
+    @Field("pago_anulado_el")
+    private String pagoAnuladoEl;
+
+    /** Constructor con los datos básicos (sin aviso de transferencia ni anulación). */
+    public Aporte(String padreId, Boolean participa, double montoPagado, String fechaPago, boolean pagado) {
+        this.padreId = padreId;
+        this.participa = participa;
+        this.montoPagado = montoPagado;
+        this.fechaPago = fechaPago;
+        this.pagado = pagado;
+    }
+
     /** Aporte nuevo de un participante: todavía no respondió ni pagó. */
     public static Aporte nuevo(String padreId) {
-        return new Aporte(padreId, null, 0, null, false);
+        Aporte aporte = new Aporte();
+        aporte.setPadreId(padreId);
+        return aporte;
     }
 }

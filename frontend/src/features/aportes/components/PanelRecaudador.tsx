@@ -244,28 +244,27 @@ function FilaParticipante({ fila, cerrada, puedeMarcar, mensaje, guardando, onMa
   const { aporte, participante } = fila
   const { estado, etiqueta } = estadoDe(aporte, cerrada)
   const nombre = participante ? `${participante.nombre} ${participante.apellido}` : 'Participante'
-  const [confirmandoDeshacer, setConfirmandoDeshacer] = useState(false)
+  const [confirmandoPago, setConfirmandoPago] = useState(false)
 
-  // Deshacer un pago pide confirmación: sirve para corregir errores, no para tocar sin querer.
-  if (confirmandoDeshacer) {
+  // Confirmar un pago pide un paso más: una vez confirmado, solo la organización lo puede anular.
+  if (confirmandoPago) {
     return (
-      <li className="flex flex-col gap-3 py-3" role="group" aria-label={`Confirmar deshacer el pago de ${nombre}`}>
+      <li className="flex flex-col gap-3 py-3" role="group" aria-label={`Confirmar el pago de ${nombre}`}>
         <p className="rounded-control bg-pendiente-bg p-3 text-caption text-pendiente">
-          <span className="font-bold">¿Deshacer el pago de {nombre}?</span> Va a volver a figurar como pendiente.
-          Usalo solo si lo registraste por error o si la transferencia no llegó.
+          <span className="font-bold">¿Te llegó la transferencia de {nombre}?</span> Una vez confirmado, el pago queda
+          registrado y solo la organización lo puede anular.
         </p>
         <div className="flex flex-wrap gap-2">
           <Boton
-            variante="secundario"
             onClick={() => {
-              setConfirmandoDeshacer(false)
-              onMarcar(false)
+              setConfirmandoPago(false)
+              onMarcar(true)
             }}
             className="min-h-11 text-caption"
           >
-            Sí, deshacer
+            Sí, me llegó
           </Boton>
-          <Boton variante="texto" onClick={() => setConfirmandoDeshacer(false)} className="text-caption">
+          <Boton variante="texto" onClick={() => setConfirmandoPago(false)} className="text-caption">
             Cancelar
           </Boton>
         </div>
@@ -278,23 +277,23 @@ function FilaParticipante({ fila, cerrada, puedeMarcar, mensaje, guardando, onMa
       <div className="flex flex-col items-start gap-1">
         <span className="font-bold">{nombre}</span>
         <PillEstado estado={estado} etiqueta={etiqueta} />
+        {!aporte.pagado && aporte.transferenciaInformadaEl && (
+          <span className="text-caption font-bold text-pendiente">
+            Avisó que transfirió el {formatearFechaCorta(aporte.transferenciaInformadaEl)}
+            {aporte.numeroOperacion && ` · operación ${aporte.numeroOperacion}`}
+          </span>
+        )}
         {mensaje && <BotonCopiar texto={mensaje} etiqueta="Copiar recordatorio" variante="texto" />}
       </div>
-      {puedeMarcar && aporte.participa !== false && (
-        aporte.pagado ? (
-          <Boton
-            variante="texto"
-            onClick={() => setConfirmandoDeshacer(true)}
-            disabled={guardando}
-            className="whitespace-nowrap text-caption"
-          >
-            Deshacer pago
-          </Boton>
-        ) : (
-          <Boton variante="secundario" onClick={() => onMarcar(true)} disabled={guardando} className="min-h-11 whitespace-nowrap text-caption">
-            {guardando ? 'Guardando…' : 'Registrar pago'}
-          </Boton>
-        )
+      {puedeMarcar && aporte.participa !== false && !aporte.pagado && (
+        <Boton
+          variante={aporte.transferenciaInformadaEl ? 'primario' : 'secundario'}
+          onClick={() => setConfirmandoPago(true)}
+          disabled={guardando}
+          className="min-h-11 whitespace-nowrap text-caption"
+        >
+          {guardando ? 'Guardando…' : 'Confirmar pago'}
+        </Boton>
       )}
     </li>
   )

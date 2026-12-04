@@ -2,6 +2,7 @@ package com.colectaapp.backend.aportes;
 
 import com.colectaapp.backend.aportes.AportesDtos.CambioAporte;
 import com.colectaapp.backend.aportes.AportesDtos.ResumenColecta;
+import com.colectaapp.backend.auth.Rol;
 import com.colectaapp.backend.colectas.Colecta;
 import com.colectaapp.backend.colectas.ColectaRepository;
 import com.colectaapp.backend.participantes.Participante;
@@ -42,8 +43,10 @@ public class AporteService {
      */
     public List<Aporte> obtenerAportes(String colectaId, String emailUsuario) {
         Colecta colecta = colectaConAportes(colectaId);
-        String usuarioId = idDe(emailUsuario);
-        if (esRecaudador(colecta, usuarioId)) {
+        Participante usuario = usuarioDe(emailUsuario);
+        String usuarioId = usuario.getId();
+        // La organización también ve todos: es la que puede anular un pago confirmado.
+        if (esRecaudador(colecta, usuarioId) || usuario.getRol() == Rol.ADMINISTRADOR) {
             return colecta.getAportes();
         }
         return colecta.getAportes().stream().filter(a -> a.getPadreId().equals(usuarioId)).toList();
@@ -79,18 +82,40 @@ public class AporteService {
 
     /**
      * - participa: lo decide cada uno sobre sí mismo (o el recaudador).
-     * - pagado: solo lo marca el recaudador, y solo con el monto ya congelado.
+     * - pagado = true: solo lo confirma el recaudador, y solo con el monto ya congelado.
+     * - Un pago confirmado queda trabado: el recaudador no lo puede deshacer ni la familia
+     *   cambiar su participación. Solo la organización lo puede anular (pagado = false),
+     *   y a la familia le queda el aviso de cuándo se anuló.
      */
     public Aporte actualizar(String colectaId, String padreId, CambioAporte cambio, String emailUsuario) {
         Colecta colecta = colectaConAportes(colectaId);
-        String usuarioId = idDe(emailUsuario);
+        Participante usuario = usuarioDe(emailUsuario);
+        String usuarioId = usuario.getId();
         boolean recaudador = esRecaudador(colecta, usuarioId);
+        boolean organizacion = usuario.getRol() == Rol.ADMINISTRADOR;
 
-        if (!recaudador && !padreId.equals(usuarioId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo podés modificar tu propio aporte");
-        }
-        if (cambio.pagado() != null && !recaudador) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo el recaudador registra pagos");
+        Aporte actual = colecta.getAportes().stream()
+                .filter(a -> a.getPadreId().equals(padreId))
+                .findFirst()
+                .orElse(null);
+        boolean anulacion = Boolean.FALSE.equals(cambio.pagado()) && actual != null && actual.isPagado();
+
+        if (anulacion) {
+            if (!organizacion) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                        "Un pago confirmado solo lo puede anular la organización");
+            }
+        } else {
+            if (!recaudador && !padreId.equals(usuarioId)) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo podés modificar tu propio aporte");
+            }
+            if (cambio.pagado() != null && !recaudador) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo el recaudador registra pagos");
+            }
+            if (cambio.participa() != null && actual != null && actual.isPagado()) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "El pago ya está confirmado: para cambiarlo, hablá con la organización");
+            }
         }
         if ("cerrada".equals(colecta.getEstadoColecta())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La colecta ya está cerrada");
@@ -116,6 +141,13 @@ public class AporteService {
         }
         if (cambio.pagado() != null) {
             boolean pagado = cambio.pagado();
+            if (anulacion) {
+                // Queda registrado para que la familia se entere.
+                aporte.setPagoAnuladoEl(LocalDate.now().toString());
+                aporte.setTransferenciaInformadaEl(null);
+            } else if (pagado) {
+                aporte.setPagoAnuladoEl(null);
+            }
             aporte.setPagado(pagado);
             if (pagado) {
                 aporte.setParticipa(true); // si pagó, participa
@@ -124,6 +156,38 @@ public class AporteService {
             aporte.setFechaPago(pagado ? LocalDate.now().toString() : null);
         }
 
+        colectaRepository.save(colecta);
+        return aporte;
+    }
+
+    /**
+     * La familia avisa que ya transfirió (con el número de operación, si lo tiene).
+     * El pago queda pendiente de que el recaudador lo confirme.
+     */
+    public Aporte informarTransferencia(String colectaId, String padreId, String numeroOperacion, String emailUsuario) {
+        Colecta colecta = colectaConAportes(colectaId);
+        if (!padreId.equals(idDe(emailUsuario))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo podés avisar tu propia transferencia");
+        }
+        if (CERRADA.equals(colecta.getEstadoColecta())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La colecta ya está cerrada");
+        }
+        if (colecta.getMontoIndividualPesos() <= 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "El monto todavía no está fijado: se fija el día hábil anterior al cumple");
+        }
+        Aporte aporte = colecta.getAportes().stream()
+                .filter(a -> a.getPadreId().equals(padreId))
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Aporte no encontrado"));
+        if (aporte.isPagado()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Tu pago ya está confirmado");
+        }
+
+        String numero = numeroOperacion == null ? "" : numeroOperacion.trim();
+        aporte.setParticipa(true);
+        aporte.setTransferenciaInformadaEl(LocalDate.now().toString());
+        aporte.setNumeroOperacion(numero.isEmpty() ? null : numero.substring(0, Math.min(numero.length(), 40)));
         colectaRepository.save(colecta);
         return aporte;
     }
@@ -232,6 +296,11 @@ public class AporteService {
             colectaRepository.save(colecta);
         }
         return colecta;
+    }
+
+    private Participante usuarioDe(String email) {
+        return participanteRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario no encontrado"));
     }
 
     private String idDe(String email) {

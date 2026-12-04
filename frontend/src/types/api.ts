@@ -223,6 +223,12 @@ export interface Aporte {
   montoPagado: number
   fechaPago: string | null
   pagado: boolean
+  /** Cuándo la familia avisó que transfirió (falta que el recaudador lo confirme). */
+  transferenciaInformadaEl?: string | null
+  /** Número de operación que informó la familia (opcional). */
+  numeroOperacion?: string | null
+  /** Cuándo la organización anuló un pago confirmado. */
+  pagoAnuladoEl?: string | null
 }
 
 /** Cuerpo de PATCH /api/colectas/{id}/aportes/{padreId} */
