@@ -59,6 +59,76 @@ public class ParticipanteService {
         return repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Participante no encontrado"));
     }
+    private Participante datosPublicos(Participante original) {
+        Participante publico = new Participante();
+
+        publico.setId(original.getId());
+        publico.setNombre(original.getNombre());
+        publico.setApellido(original.getApellido());
+        publico.setActivo(original.isActivo());
+        publico.setRol(original.getRol());
+
+        publico.setHijos(original.getHijos().stream()
+                .map(hijo -> {
+                    Beneficiario beneficiario = new Beneficiario();
+                    beneficiario.setNombre(hijo.getNombre());
+                    return beneficiario;
+                })
+                .toList());
+
+        return publico;
+    }
+
+    public List<Participante> listarActivos(String emailUsuario) {
+        Participante usuario = obtenerUsuarioAutenticado(emailUsuario);
+
+        return repository.findByActivoTrue().stream()
+                .map(p -> {
+                    if (usuario.getRol() == Rol.ADMINISTRADOR
+                            || usuario.getId().equals(p.getId())) {
+                        return p;
+                    }
+
+                    return datosPublicos(p);
+                })
+                .toList();
+    }
+
+    private Participante obtenerUsuarioAutenticado(String emailUsuario) {
+        return repository.findByEmail(emailUsuario)
+                .filter(Participante::isActivo)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED,
+                        "Usuario no autorizado"));
+    }
+
+    public Participante buscarPorId(String id, String emailUsuario) {
+        Participante usuario = obtenerUsuarioAutenticado(emailUsuario);
+        Participante participante = buscarPorId(id);
+
+        if (usuario.getRol() == Rol.ADMINISTRADOR
+                || usuario.getId().equals(id)) {
+            return participante;
+        }
+
+        Participante publico = datosPublicos(participante);
+
+        boolean puedeConsultarAlias = colectaRepository
+                .findByRecaudadorIdAndActivoTrue(id)
+                .stream()
+                .filter(colecta -> "en_recaudacion".equals(
+                        colecta.getEstadoColecta()))
+                .filter(colecta -> colecta.getAportes() != null)
+                .anyMatch(colecta -> colecta.getAportes().stream()
+                        .anyMatch(aporte -> usuario.getId()
+                                .equals(aporte.getPadreId())));
+
+        if (puedeConsultarAlias) {
+            publico.setCbuAlias(participante.getCbuAlias());
+        }
+
+        return publico;
+    }
 
     public Participante actualizar(String id, Participante datos, String emailUsuario) {
         Participante usuario = exigirPropietarioOAdministrador(id, emailUsuario);

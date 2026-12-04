@@ -24,13 +24,16 @@ public class ParticipanteController {
     }
 
     @GetMapping
-    public List<Participante> listarActivos() {
-        return service.listarActivos();
+    public List<Participante> listarActivos(
+            @AuthenticationPrincipal Jwt jwt) {
+        return service.listarActivos(jwt.getSubject());
     }
 
     @GetMapping("/{id}")
-    public Participante buscarPorId(@PathVariable String id) {
-        return service.buscarPorId(id);
+    public Participante buscarPorId(
+            @PathVariable String id,
+            @AuthenticationPrincipal Jwt jwt) {
+        return service.buscarPorId(id, jwt.getSubject());
     }
 
     @PutMapping("/{id}")

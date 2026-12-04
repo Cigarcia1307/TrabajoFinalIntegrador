@@ -1,7 +1,7 @@
-
 package com.colectaapp.backend.participantes;
 
 import com.colectaapp.backend.auth.Rol;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -25,7 +25,9 @@ public class Participante {
     private String telefono;
     private String cbuAlias;
 
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password;
+
     private Rol rol = Rol.PARTICIPANTE;
 
     private boolean activo = true;

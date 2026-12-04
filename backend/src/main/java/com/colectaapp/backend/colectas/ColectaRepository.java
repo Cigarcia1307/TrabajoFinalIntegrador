@@ -9,4 +9,6 @@ public interface ColectaRepository extends MongoRepository<Colecta, String> {
     List<Colecta> findByCicloLectivo(int cicloLectivo);
 
     boolean existsByCicloLectivo(int cicloLectivo);
+
+    List<Colecta> findByRecaudadorIdAndActivoTrue(String recaudadorId);
 }
