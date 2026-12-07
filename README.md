@@ -289,39 +289,120 @@ GET    /api/colectas/{id}/resumen               # solo recaudador: recaudado vs.
 
 ## 🚀 Cómo correr el proyecto en local
 
-**Backend** (Java 21 + Gradle). Necesita dos variables de entorno, que **nunca** se escriben en archivos del repo:
+**Requisitos:** Java 21, Node 22 y MongoDB, ya sea local (`mongodb://localhost:27017`) o un cluster de Atlas. El backend usa el Gradle Wrapper del repo, así que no hace falta instalar Gradle.
 
-| Variable | Qué es | De dónde sale |
+### Variables de entorno del backend
+
+Los valores reales **nunca** se escriben en archivos del repo. Se exportan en la terminal antes de arrancar. Todas están listadas en [`backend/.env.example`](backend/.env.example).
+
+| Variable | Obligatoria | Qué es |
 |---|---|---|
-| `MONGODB_URI` | Cadena de conexión a Atlas (`mongodb+srv://usuario:contraseña@cluster...`) | Atlas → Connect → Drivers. Pedir un usuario de base de datos y que habiliten tu IP en *Network Access*. |
-| `JWT_SECRET` | Clave para firmar los tokens de sesión (mínimo 32 caracteres) | La elige cada uno para su entorno local. |
-| `NAFTA_CSV_URL` | *Opcional.* CSV de precios en surtidor (Módulo 4) | Datos Energía → "Precios en surtidor" → recurso de precios vigentes. Sin ella, la nafta usa el precio cargado a mano. |
+| `MONGODB_URI` | Sí | Conexión a MongoDB. Local: `mongodb://localhost:27017`. Atlas: `mongodb+srv://usuario:contraseña@cluster...` |
+| `JWT_SECRET` | Sí | Clave para firmar las sesiones, de al menos 32 caracteres. Se puede generar con `openssl rand -base64 48`. |
+| `SPRING_MONGODB_DATABASE` | No | Nombre de la base. Por defecto es `gestion_cumpleanos`. Conviene usar una base distinta para cada modo (ver abajo). |
+| `SPRING_PROFILES_ACTIVE` | No | `desde-cero` para arrancar a principio de año. Si no se define, arranca la demo. |
+| `CICLO_ANIO` | No | Solo para desde cero: el año del ciclo lectivo. Por defecto, el año actual. |
+| `ORGANIZADORA_EMAIL` / `ORGANIZADORA_PASSWORD` | No | Solo para desde cero: la cuenta de la organizadora. Por defecto, `organizadora@colectaapp.com` / `Organizadora123!`. |
 
-En CMD (Windows), desde la carpeta `backend`:
+Los comandos de esta sección son para **Git Bash**. En CMD, cada `export X=valor` se escribe `set X=valor` y `./gradlew` se escribe `gradlew`.
 
+### Dos formas de arrancar: principio de año o mitad de año
+
+ColectaApp acompaña un ciclo lectivo completo. El grupo se arma a principio de año y las colectas se cobran y se cierran durante el año. Para poder mostrar las dos etapas, el backend arranca de dos formas, y cada una usa su propia base de datos para que los datos no se mezclen.
+
+| | **A. Mitad de año (demo)** | **B. Principio de año (desde cero)** |
+|---|---|---|
+| Para qué sirve | Ver la app en uso: colectas cerradas, una cobrándose y otras por venir | Ver cómo la organizadora arma el grupo, la votación y la rueda del año |
+| Perfil | Ninguno | `SPRING_PROFILES_ACTIVE=desde-cero` |
+| Base sugerida | `colectaapp_demo` | `colectaapp_desde_cero` |
+| Qué carga al arrancar | Seis familias con sus hijos, la rueda armada, la votación cerrada, los voluntarios y los precios | Solo el ciclo lectivo y la cuenta de la organizadora |
+| Al reiniciar el backend | Las seis familias y sus colectas vuelven al estado inicial | Se conserva todo lo que se cargó |
+
+#### A. Mitad de año: datos de demostración
+
+```bash
+cd backend
+export MONGODB_URI="mongodb://localhost:27017"
+export SPRING_MONGODB_DATABASE=colectaapp_demo
+export JWT_SECRET=$(openssl rand -base64 48)
+unset SPRING_PROFILES_ACTIVE CICLO_ANIO
+./gradlew bootRun
 ```
-set MONGODB_URI=mongodb+srv://...
-set JWT_SECRET=una-clave-local-de-al-menos-32-caracteres
-gradlew bootRun
+
+Las fechas de la demo se calculan a partir del día en que se arranca, así que siempre se ve el mismo momento del año:
+
+- **Tres colectas cerradas:** Tomás, Sofía y Valentina.
+- **Una colecta cobrándose:** Martina. El monto ya está fijado y el plazo de pago está vencido: algunas familias pagaron, una participa pero todavía no pagó, otra no participa y otra no respondió.
+- **Dos próximas:** Benjamín y Camila, con el monto todavía estimado.
+- **Votación del índice cerrada:** se eligieron 5 litros de nafta súper YPF.
+
+| Usuario | Contraseña | Rol en la demo | Qué conviene mirar |
+|---|---|---|---|
+| `juan.perez@gmail.com` | `Admin123!` | Organizadora (administradora), papá de Tomás | La Rueda del año, el Grupo con los datos de todos, los pagos de cada colecta y cómo se anula un pago, el Índice y la carga de precios |
+| `maria.gomez@gmail.com` | `Participante123!` | Voluntaria titular: recaudó el primer cumple (Tomás) | En Aportes, la colecta de Martina sin pagar: el aviso de pago vencido y el botón "Ya transferí" |
+| `carlos.fernandez@gmail.com` | `Participante123!` | Recaudador de la colecta de Martina | En Aportes, el panel del recaudador: confirmar pagos, copiar recordatorios y cerrar la colecta |
+| `laura.paz@gmail.com` | `Participante123!` | Mamá de Martina | No aporta en la colecta de su hija |
+| `diego.rios@gmail.com` | `Participante123!` | Voluntario suplente | No participa en la colecta de Martina |
+| `ana.suarez@gmail.com` | `Participante123!` | Recaudó la colecta de Valentina por la rotación justa | Todavía no respondió si participa en la de Martina |
+
+#### B. Principio de año: desde cero
+
+```bash
+cd backend
+export MONGODB_URI="mongodb://localhost:27017"
+export SPRING_MONGODB_DATABASE=colectaapp_desde_cero
+export JWT_SECRET=$(openssl rand -base64 48)
+export SPRING_PROFILES_ACTIVE=desde-cero
+export CICLO_ANIO=2027
+./gradlew bootRun
 ```
 
-En Git Bash: `export MONGODB_URI=...`, `export JWT_SECRET=...` y `./gradlew bootRun`. Para solo verificar que compila (sin base de datos): `gradlew compileJava`.
+`CICLO_ANIO` es opcional. Si se prueba hacia fin de año, conviene poner el año siguiente: así todos los cumpleaños quedan por delante, como en marzo.
 
-**Pruebas automáticas** (JUnit 5 + Mockito + AssertJ), desde la carpeta `backend`:
+Al arrancar se crea solo la cuenta de la organizadora, `organizadora@colectaapp.com` / `Organizadora123!`. El recorrido del año es este:
 
+1. **La organizadora entra.** La bienvenida explica la idea y los roles, y en Inicio aparece la lista "Primeros pasos", que se va tildando sola.
+2. **Carga a su hijo o hija** en Mis hijos. La organizadora también es una familia del grado.
+3. **Invita a las familias.** En Perfil genera un código de invitación para cada familia y se lo manda, por ejemplo por WhatsApp.
+4. **Cada familia crea su cuenta.** En la pantalla de ingreso elige "¿Tenés una invitación? Crear cuenta" y usa el código. Después carga a sus hijos (de 6 a 18 años) y, si quiere, se postula como voluntaria desde Inicio. La primera que se postula queda como titular y la segunda como suplente.
+5. **Votación del índice.** La organizadora la abre en Índice, cada familia vota y la organizadora la cierra.
+6. **Rueda del año.** En Rueda, la organizadora ve la vista previa con quién recauda cada cumpleaños, elige qué familia recauda el primero y arma la rueda. Desde ese momento, Colectas muestra el año completo.
+
+Cada usuario tiene que entrar en un navegador distinto, o en ventanas de perfiles distintos. Si no, las sesiones se pisan.
+
+**Para volver a empezar de cero**, alcanza con cambiar `SPRING_MONGODB_DATABASE` por un nombre nuevo, o con borrar la base. Por ejemplo, desde MongoDB Compass, o con `mongosh colectaapp_desde_cero --eval "db.dropDatabase()"`.
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+cp .env.example .env.local
+npm run dev
 ```
-gradlew test
+
+En `frontend/.env.local` hay que poner `VITE_USAR_MOCKS=false` y `VITE_API_URL=http://localhost:8080` para usar el backend. Con `VITE_USAR_MOCKS=true` el frontend funciona sin backend, con datos de prueba propios. Más detalle en [`frontend/README.md`](frontend/README.md).
+
+### Pruebas automáticas
+
+Las pruebas usan JUnit 5, Mockito y AssertJ. Se corren desde la carpeta `backend`, con las variables de entorno cargadas:
+
+```bash
+./gradlew test
 ```
 
-Las pruebas de los módulos usan *mocks* de los repositorios, así que no necesitan base de datos; solo `BackendApplicationTests` (que levanta la aplicación completa) necesita `MONGODB_URI` y `JWT_SECRET`. Para correr únicamente las de un módulo: `gradlew test --tests "com.colectaapp.backend.aportes.*"`. El reporte queda en `backend/build/reports/tests/test/index.html`.
+Las pruebas de los módulos reemplazan los repositorios por *mocks*, así que no necesitan base de datos. Solo `BackendApplicationTests`, que levanta la aplicación completa, necesita MongoDB y las variables `MONGODB_URI` y `JWT_SECRET`. El reporte queda en `backend/build/reports/tests/test/index.html`.
 
 | Prueba | Qué comprueba |
 |---|---|
-| `aportes/AporteServiceTest` | Regla de visibilidad (participante / recaudador), creación de aportes sin el padre del cumpleañero y sin duplicados, solo el recaudador registra pagos, no se paga sin monto congelado, colecta cerrada no se modifica, deshacer pago, no participar anula el pago, cálculo del resumen. |
-| `indices/votacion/VotacionIndiceServiceTest` | Una sola votación por ciclo, opciones válidas, voto único, conteo sin revelar quién votó qué, gana la más votada, empate decidido por el administrador, votación cerrada sin cambios. |
-| `indices/cotizaciones/NaftaYpfStrategyTest` | Lectura del CSV de Energía (comas entre comillas, tildes), mediana resistente a valores raros, descarte de precios desactualizados. |
-
-**Frontend:** ver [`frontend/README.md`](frontend/README.md). Para usar el backend real en vez de los datos de prueba, en `frontend/.env` poner `VITE_USAR_MOCKS=false`.
+| `aportes/AporteServiceTest` | Regla de visibilidad (participante, recaudador y organizadora); creación de aportes sin la familia del cumpleañero y sin duplicados; aviso de transferencia; confirmación del pago solo por el recaudador y con el monto fijado; el pago confirmado queda trabado y solo la organizadora lo anula; resumen; cierre automático y manual de la colecta. |
+| `colectas/AsignacionRecaudadorServiceTest` | Rotación del recaudador: la familia del cumple anterior recauda el siguiente, y la rotación justa del turno de la familia voluntaria. |
+| `colectas/ColectaServiceTest` | Armado de la rueda del año (una sola vez por ciclo) y cambio de la familia que recauda el primer cumple mientras no empezó el cobro. |
+| `colectas/PostulacionVoluntarioServiceTest` | Cancelación de una postulación: el suplente pasa a titular; con la rueda armada, el primer cumple pasa al suplente; no se puede cancelar sin suplente que reemplace ni con cobros registrados. |
+| `participantes/ParticipanteServiceTest` | Permisos sobre los datos propios y ajenos, carga de hijos, pedidos de cambio de fecha que aprueba la organizadora y validación de la edad (de 6 a 18 años). |
+| `congelamiento/CongelamientoServiceTest` | Cálculo del día hábil anterior al cumpleaños, congelamiento con la cotización de esa fecha, recuperación de colectas vencidas, no congelar con la votación abierta ni dos veces la misma colecta. |
+| `indices/votacion/VotacionIndiceServiceTest` | Una sola votación por ciclo, voto único, gana la más votada y el empate lo decide la organizadora. |
+| `indices/cotizaciones/NaftaYpfStrategyTest` y `CotizacionServiceTest` | Lectura del CSV de la nafta, mediana y descarte de precios viejos; uso de cotizaciones guardadas y del precio cargado a mano. |
 
 ---
 
@@ -387,26 +468,6 @@ colectaapp/
 * **Índice fijo durante el ciclo:** el índice y la cantidad de unidades se votan una sola vez al inicio del ciclo lectivo y no se modifican durante el año, para que todos los cumpleañeros reciban lo mismo en unidades (Módulo 4).
 * **Congelamiento el día hábil anterior:** se mantiene para que el cumpleañero reciba el valor más actualizado posible. Como el festejo y la entrega del regalo suelen ser posteriores al cumpleaños, el período de pago continúa después de esa fecha, acompañado por los recordatorios.
 * **Visibilidad del estado de aportes:** dentro de una colecta puntual, cada participante ve únicamente su propio estado (si participa o no, si ya pagó o no); el recaudador de esa colecta es el único que ve el estado de todos y el resumen agregado (Módulo 6). Es una sola regla de autorización a nivel de recurso — no un caso especial para "esconder a los que dijeron que no" — que de paso evita que se pueda deducir por eliminación quién declinó participar.
-
----
-
-## 🧪 Datos de prueba
-
-Al iniciar el backend se cargan automáticamente, de forma idempotente, un ciclo 2026,
-seis participantes con sus niños, una votación cerrada de índice y colectas de ejemplo
-con pagos, pendientes y montos sin congelar.
-
-| Usuario | Contraseña | Rol |
-|---|---|---|
-| `juan.perez@gmail.com` | `Admin123!` | Administrador |
-| `maria.gomez@gmail.com` | `Participante123!` | Participante |
-| `carlos.fernandez@gmail.com` | `Participante123!` | Participante |
-| `laura.paz@gmail.com` | `Participante123!` | Participante |
-| `diego.rios@gmail.com` | `Participante123!` | Participante |
-| `ana.suarez@gmail.com` | `Participante123!` | Participante |
-
-Los datos demo pueden modificarse desde la aplicación. Al reiniciar el backend vuelven
-a su estado inicial.
 
 ---
 
