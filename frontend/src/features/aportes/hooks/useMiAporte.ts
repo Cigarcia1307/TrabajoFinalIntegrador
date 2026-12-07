@@ -43,10 +43,10 @@ async function cargar(colectaId: string): Promise<DatosMiAporte> {
     listarIndices(),
   ])
 
-  const [aporte, recaudador] = await Promise.all([
-    obtenerMiAporte(colectaId, usuario.id),
-    obtenerParticipante(colecta.recaudadorId),
-  ])
+  // Primero el aporte: la primera consulta lo crea, y el backend solo muestra el alias
+  // del recaudador a quien ya tiene un aporte en la colecta.
+  const aporte = await obtenerMiAporte(colectaId, usuario.id)
+  const recaudador = await obtenerParticipante(colecta.recaudadorId)
 
   // Congelada: el índice, la cantidad y el monto ya quedaron fijos en la colecta.
   const congelado = estaCongelado(colecta.montoIndividualPesos)
