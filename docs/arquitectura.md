@@ -62,7 +62,7 @@ facilitando las pruebas, el mantenimiento y futuras modificaciones.
 | Gestor de dependencias | Gradle |
 | API | REST |
 | Base de datos | MongoDB Atlas |
-| Despliegue Frontend | Netlify |
+| Despliegue Frontend | Render (Static Site) |
 | Despliegue Backend | Render |
 | Control de versiones | Git + GitHub |
 
@@ -75,7 +75,7 @@ durante el desarrollo.
 
 ### Vite
 Se utiliza como herramienta de construcción del frontend: ofrece un servidor de desarrollo
-con recarga instantánea y genera una versión optimizada para el despliegue en Netlify.
+con recarga instantánea y genera una versión optimizada para el despliegue en Render.
 
 ### Tailwind CSS
 Se eligió Tailwind CSS para que el estilado sea modular: los estilos se escriben junto a cada
@@ -110,9 +110,9 @@ del proyecto.
 Se utilizan para el control de versiones y el trabajo colaborativo del equipo.
 Todo el proyecto se mantiene dentro de un único repositorio.
 
-### Netlify y Render
-Netlify será utilizado para el despliegue del frontend y Render para el backend,
-permitiendo publicar ambos componentes sin administrar servidores propios.
+### Render
+Render será utilizado para el despliegue del frontend como Static Site y del backend
+como Web Service, permitiendo publicar ambos componentes sin administrar servidores propios.
 
 ## Estructura general
 

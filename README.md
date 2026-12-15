@@ -281,8 +281,8 @@ GET    /api/colectas/{id}/resumen               # solo recaudador: recaudado vs.
 | **Gestor de dependencias** | Gradle | Permite gestionar las dependencias y automatizar la construcción del proyecto de forma sencilla. |
 | **API** | REST | Enfoque simple y ampliamente utilizado para comunicar frontend y backend mediante HTTP y JSON. |
 | **Base de datos** | MongoDB Atlas | Permite utilizar MongoDB en la nube sin tener que administrar un servidor de base de datos propio. |
-| **Despliegue Frontend** | Netlify | Facilita el despliegue del frontend directamente desde GitHub, con integración continua por rama. |
-| **Despliegue Backend** | Render | Permite desplegar el backend sin administrar un servidor propio. Se evaluará el uso de Docker solo si fuera necesario. |
+| **Despliegue Frontend** | Render (Static Site) | Facilita el despliegue del frontend directamente desde GitHub, con integración continua por rama. |
+| **Despliegue Backend** | Render (Web Service) | Permite desplegar el backend sin administrar un servidor propio. Se evaluará el uso de Docker solo si fuera necesario. |
 | **Control de versiones** | Git + GitHub | Permite trabajar colaborativamente y cumplir con el requisito de un único repositorio para todo el proyecto. |
 
 ---
@@ -410,7 +410,7 @@ Las pruebas de los módulos reemplazan los repositorios por *mocks*, así que no
 
 | Componente | URL |
 |---|---|
-| Frontend (Netlify) | _pendiente de despliegue_ |
+| Frontend (Render) | _pendiente de despliegue_ |
 | Backend (Render) | _pendiente de despliegue_ |
 | Base de datos (MongoDB Atlas) | Cluster M0 — configurado |
 
@@ -459,7 +459,7 @@ colectaapp/
 |---|---|---|
 | **1.ª Entrega** | 30/08 | Propuesta del proyecto, definición de alcance (caso de uso escolar), stack tecnológico proyectado y repositorio único de GitHub con los tres integrantes como colaboradores. |
 | **2.ª Entrega** | 27/09 | Diseño y listado de módulos del backend, modelo de datos definitivo y cierre de las decisiones de diseño (ver "Esquema de la Base de Datos", "Módulos del Backend" y más abajo). |
-| **Entrega Final** | 14/11 | Aplicación funcional desplegada (frontend en Netlify, backend en Render), documentación completa y defensa oral. |
+| **Entrega Final** | 14/11 | Aplicación funcional desplegada (frontend y backend en Render), documentación completa y defensa oral. |
 
 ### Decisiones de diseño cerradas en la 2.ª Entrega
 
