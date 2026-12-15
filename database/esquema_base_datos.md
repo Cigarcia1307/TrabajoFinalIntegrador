@@ -313,3 +313,41 @@ Para optimizar las consultas más frecuentes del sistema se definen los siguient
 
 ### Colección `cotizacion_cargada`
 - Índice compuesto por `indice` y `fecha` (descendente): permite obtener rápidamente el último precio cargado de cada índice.
+
+---
+
+## 7. Ampliaciones de la versión final
+
+Durante el desarrollo el modelo se amplió de forma aditiva, sin modificar ni eliminar los campos aprobados. En MongoDB los campos nuevos se guardan con el nombre que tienen en las clases Java (camelCase).
+
+### 7.1 Colecciones nuevas
+
+| Colección | Qué guarda | Campos principales |
+|---|---|---|
+| `ciclos_lectivos` | El año del grupo y si está activo; agrupa las colectas, la votación y las postulaciones | `anio`, `activo` |
+| `postulaciones_voluntarios` | Familias que se ofrecen a recaudar el primer cumpleaños del año | `cicloLectivo`, `participanteId`, `rol` (`TITULAR` / `SUPLENTE`), `fechaPostulacion` |
+| `invitaciones` | Códigos para que una familia se registre | `email`, `token`, `fechaExpiracion` (7 días), `utilizada`, `creadaPor` |
+
+### 7.2 Campos nuevos en colecciones existentes
+
+| Colección | Campo | Descripción |
+|---|---|---|
+| `padres` | `rol` | `ADMINISTRADOR` (organizadora) o `PARTICIPANTE` |
+| `padres` | `password` | Contraseña cifrada con BCrypt; nunca se devuelve en las respuestas |
+| `padres` | `bienvenidaVista` | `true` cuando la familia ya vio la ayuda del primer ingreso |
+| `padres.hijos[]` | `fechaNacimientoSolicitada` y resultado de la última solicitud | Corrección de fecha pendiente de aprobación por la organizadora |
+| `colecta_cumpleanos` | `fechaCierre`, `motivoCierre` | Cuándo y por qué se cerró: pagaron todas, venció el plazo de 30 días o la cerró el recaudador |
+| `colecta_cumpleanos.aportes[]` | `transferenciaInformadaEl`, `numeroOperacion` | Aviso de la familia de que transfirió |
+| `colecta_cumpleanos.aportes[]` | `pagoAnuladoEl` | Fecha en que la organizadora anuló un pago confirmado |
+
+### 7.3 Reglas que cambiaron respecto de la 2.ª entrega
+
+- **Rotación justa:** como la familia voluntaria ya recaudó el primer cumpleaños, el turno que le volvería a tocar en el año pasa a la familia del último cumpleaños. Así nadie recauda dos veces y todas recaudan al menos una.
+- **Voluntarios:** la primera familia que se postula es titular y la segunda, suplente. Si el titular cancela, el suplente pasa a titular. Mientras ninguna colecta empezó a cobrarse, la organizadora puede pasar el primer cumpleaños a otra familia y la rueda se recalcula.
+- **Pagos:** la familia avisa que transfirió y el recaudador confirma. Un pago confirmado queda trabado: solo la organizadora puede anularlo.
+- **Visibilidad:** además del recaudador, la organizadora ve todos los aportes, para poder intervenir ante un conflicto. Una familia no ve los datos de contacto de las demás.
+- **Cierre:** una colecta se cierra cuando todas las familias decidieron y las que participan pagaron, o a los 30 días del cumpleaños; el recaudador también puede cerrarla.
+
+### 7.4 Datos para reconstruir el entorno
+
+No hay migraciones: el backend crea las colecciones al arrancar. Con el perfil por defecto carga seis familias de demostración con la rueda del año en distintos estados; con el perfil `desde-cero` crea solo el ciclo y la cuenta de la organizadora. Los pasos están en el README, sección "Cómo correr el proyecto en local". Los archivos `.json` de esta carpeta son las exportaciones de ejemplo del esquema original.
