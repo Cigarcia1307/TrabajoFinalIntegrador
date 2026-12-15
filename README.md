@@ -1,72 +1,83 @@
-# Trabajo Final Integrador
+# ColectaApp
 
-**Trabajo Final UTN**
-**ColectaApp — Plataforma de Colectas Indexadas y Circulares**
+**Plataforma de colectas indexadas y circulares para cumpleaños escolares**
 
-> **Trabajo Integrador Final (TIF)**
-> **Carrera:** Tecnicatura Universitaria en Programación a distancia — UTN
-> **Integrantes:** Pablo De La Puente, Eugenia Demarchi y Cintia García
+> **Proyecto Final (Trabajo Final Integrador)** · Tecnicatura Universitaria en Programación a Distancia · UTN · 2026
+> **Grupo 138:** Cintia García, Pablo De La Puente y Eugenia Demarchi
 > **Tutora:** Sofía Carnevale
-> **Estado:** En desarrollo — 2.ª Entrega (Diseño y Módulos)
+> **Estado:** versión final entregada
+
+| | |
+|---|---|
+| 🌐 **Sistema desplegado** | <https://colectaapp-frontend.onrender.com/> |
+| 📄 **Informe final (PDF)** | [`docs/Informe_Final_ColectaApp.pdf`](docs/Informe_Final_ColectaApp.pdf) |
+| 🎬 **Video de presentación** | <https://youtu.be/iISROcrc9Wk> |
+| 🔑 **Usuarios de prueba** | Ver [Dos formas de arrancar](#dos-formas-de-arrancar-principio-de-año-o-mitad-de-año) |
+
+El servidor gratuito de Render se apaga cuando no se usa: el primer ingreso puede tardar alrededor de un minuto. Entrada rápida: organizadora `juan.perez@gmail.com` / `Admin123!`; familias `maria.gomez@gmail.com`, `carlos.fernandez@gmail.com`, `laura.paz@gmail.com`, `diego.rios@gmail.com` y `ana.suarez@gmail.com`, todas con `Participante123!`.
 
 ---
 
 ## 📌 Descripción del Proyecto
 
-En contextos económicos de alta inflación, la gestión manual de colectas periódicas para cumpleaños escolares presenta inconvenientes como pérdida del poder adquisitivo, falta de transparencia, cálculos erróneos y desgaste del rol del recaudador.
+En los grados de primaria las familias juntan dinero para el regalo de cumpleaños de cada chico. Hoy se resuelve con un grupo de WhatsApp, una planilla y transferencias, y se repiten cuatro problemas: el monto pierde valor con la inflación, nadie sabe con certeza quién pagó, los recordatorios en el grupo exponen a quien todavía no pagó y la tarea de recaudar recae siempre en las mismas familias.
 
-**ColectaApp** es una plataforma web destinada a facilitar la gestión de colectas de cumpleaños dentro de un grupo escolar. La aplicación permite administrar un circuito permanente de participantes, generar automáticamente las colectas correspondientes a cada cumpleaños y determinar el importe a aportar mediante unidades de referencia configurables.
+**ColectaApp** organiza todas las colectas del año de un grado: arma la rueda de cumpleaños, asigna quién recauda cada uno, fija el monto en unidades de un índice que el grupo elige una vez por año (nafta, dólar MEP o Cajita Feliz) y lo congela en pesos el día hábil anterior a cada cumpleaños. Cada familia ve solo su propio aporte, y el recaudador confirma los pagos desde un panel.
 
-El sistema busca reducir el trabajo manual realizado actualmente mediante planillas de cálculo, facilitando el registro de participantes, la determinación del importe correspondiente a cada colecta y el seguimiento de los aportes realizados.
+**Alcance:** la aplicación no mueve dinero. Las transferencias se hacen por fuera, entre cuentas; la aplicación registra el aviso de la familia y la confirmación del recaudador.
 
-El caso de uso inicial del proyecto es un grupo de padres de un colegio, donde se gestionan las colectas de cumpleaños de los alumnos durante el ciclo lectivo.
+### Usuarios
 
-**Alcance:** ColectaApp no procesa pagos ni realiza transferencias. Los aportes se realizan por fuera de la plataforma y el recaudador registra en el sistema los aportes recibidos.
+* **Familia (participante):** carga a sus hijos, decide si participa en cada colecta, avisa cuando transfirió y ve solo su propio aporte.
+* **Recaudador:** no es un rol fijo, sino una condición que rota con cada colecta. Ve los aportes de todos, confirma los pagos, copia recordatorios y cierra la colecta.
+* **Organizadora (administradora):** invita a las familias, abre y cierra la votación del índice, carga precios sin fuente automática, arma la rueda del año y es la única que puede anular un pago confirmado.
 
 ---
 
 ## 🎯 Objetivos del Proyecto
 
-**Objetivo general:** desarrollar una plataforma web que automatice la gestión de colectas de cumpleaños circulares entre grupos de padres de un colegio, protegiendo el valor económico del aporte frente a la inflación mediante unidades de referencia configurables.
+**Objetivo general:** desarrollar una aplicación web que permita a un grupo de familias organizar las colectas de cumpleaños de un ciclo lectivo, con montos que se actualizan según un índice de referencia y un registro claro de aportes y pagos.
 
 **Objetivos específicos:**
 
-* Diseñar un modelo de participantes que permita la participación opcional e independiente en cada colecta.
-* Automatizar la generación de colectas a partir de un calendario de cumpleaños cargado por el administrador.
-* Implementar un mecanismo de indexación que fije el importe a aportar en unidades de referencia (no en pesos), congelando su valor en ARS el día hábil anterior a cada colecta.
-* Incorporar control de acceso basado en roles (Administrador, Participante — "Recaudador" es una condición rotativa del Participante, no un rol de acceso) mediante autenticación segura.
-* Garantizar trazabilidad histórica de participantes y aportes, aun cuando un participante deje de pertenecer al grupo.
+* Registrar a las familias por invitación y autenticarlas con roles de administradora y participante.
+* Generar las colectas del ciclo a partir de los cumpleaños y asignar recaudadores de forma rotativa y equitativa.
+* Permitir que el grupo vote una vez por ciclo el índice de referencia y la cantidad de unidades.
+* Obtener la cotización del índice desde fuentes automáticas cuando existan y congelar el monto el día hábil anterior al cumpleaños.
+* Registrar la participación y los pagos respetando la privacidad de cada aporte, sin que una sola persona pueda alterar un pago confirmado.
 
 ---
 
 ## ✨ Características Principales
 
-* **Gestión de participantes:** los padres pertenecen al grupo de forma permanente mientras continúen formando parte del mismo. Pueden participar o no participar individualmente en cada colecta.
-* **Invitación y registro de usuarios:** el administrador incorpora a los padres al grupo mediante una invitación. El participante completa sus datos y establece su contraseña para crear su cuenta.
-* **Gestión de cumpleaños:** el administrador carga manualmente el calendario de cumpleaños de los alumnos. Un padre puede solicitar corregir la fecha de su hijo, pero el cambio solo se hace efectivo cuando lo aprueba un administrador.
-* **Generación automática de colectas:** a partir del calendario de cumpleaños, el sistema genera automáticamente una colecta para cada cumpleaños, evitando que el administrador tenga que crear cada colecta manualmente.
-* **Aportes indexados mediante unidades de referencia:** el grupo puede establecer una unidad de referencia para determinar el importe a aportar (ej.: 5 litros de nafta súper por participante).
-* **Congelamiento de Valor Automático:** el sistema ejecuta un proceso programado que fija el valor exacto en pesos argentinos (ARS) el día hábil anterior a la colecta.
-* **Participación individual:** para cada colecta, cada participante decide si desea participar o no. La decisión es independiente de las demás colectas. Esa decisión, y el estado de pago, son visibles únicamente para el propio participante y para el recaudador de esa colecta — el resto del grupo no ve el estado de nadie más (ver "Decisiones de diseño cerradas en la 2.ª Entrega").
-* **Gestión de recaudadores:** el recaudador de cada colecta no se asigna manualmente: se resuelve por regla de negocio (ver "Decisiones de diseño cerradas en la 2.ª Entrega"). Es el único, dentro de esa colecta puntual, que puede consultar el estado de todos los participantes (quién participa, quién no, quién ya pagó) y un resumen agregado de lo recaudado frente al objetivo.
-* **Recordatorios de pago:** dentro de la aplicación, el participante que todavía no pagó ve un aviso con el monto congelado y el CBU/alias del recaudador, que sube de tono a medida que pasan los días. El recaudador puede copiar un recordatorio listo para pegar en el grupo de WhatsApp (sin nombres) o uno individual para cada pendiente. El envío automático por mail/push queda documentado como ampliación futura (Módulo 7, ver "Módulos del Backend").
-* **Trazabilidad e historial:** se conserva el historial de participación y aportes. Los participantes que dejen de pertenecer al grupo serán desactivados, sin eliminar su información histórica.
+* **Ingreso por invitación:** la organizadora genera un código por familia (uso único, vence a los 7 días) y cada familia crea su cuenta.
+* **Hijos con validación:** cada familia carga a sus hijos (de 6 a 18 años). Una corrección de fecha queda pendiente hasta que la aprueba la organizadora.
+* **Rueda del año:** una colecta por cada hijo, en orden de cumpleaños. La organizadora ve una vista previa con quién recauda cada uno antes de confirmarla.
+* **Recaudador rotativo con rotación justa:** el primer cumpleaños lo recauda una familia voluntaria (titular o suplente); cada colecta siguiente, la familia del cumpleaños anterior. El turno que le volvería a tocar a la voluntaria pasa a la familia del último cumpleaños, así nadie recauda dos veces.
+* **Índice votado una vez por año:** nafta súper YPF, dólar MEP o Cajita Feliz, con la cantidad de unidades. El resultado queda fijo todo el ciclo.
+* **Congelamiento automático:** el monto en pesos se fija el día hábil anterior al cumpleaños (unidades × valor del índice). Antes se muestra un monto estimado.
+* **Pago en tres pasos:** la familia decide si participa, avisa "Ya transferí" (con número de operación opcional) y el recaudador confirma. Un pago confirmado queda trabado: solo la organizadora puede anularlo, y queda registrado.
+* **Cierre de colectas:** automático cuando todas decidieron y las que participan pagaron, o a los 30 días del cumpleaños; el recaudador también puede cerrarla antes.
+* **Privacidad:** cada familia ve solo su aporte y no ve mails, teléfonos ni aportes de las demás. El alias del recaudador lo ve quien tiene un aporte en esa colecta.
+* **Recordatorios sin exponer:** avisos dentro de la aplicación que suben de tono con los días, y mensajes para WhatsApp listos para copiar (uno general sin nombres y uno individual).
+* **Ayuda al primer ingreso:** bienvenida que explica la idea, los roles y el año (se muestra una sola vez por cuenta) y lista de "Primeros pasos" para la organizadora.
 
 ---
 
 ## 🛠️ Arquitectura y Aspectos Técnicos
 
-El desarrollo aborda los siguientes desafíos de ingeniería de software:
+Cliente web (SPA) en React que consume una API REST en Spring Boot. El backend concentra todas las reglas de negocio y de autorización, y es el único que accede a MongoDB y a las fuentes externas de cotizaciones. Detalle en [`docs/arquitectura.md`](docs/arquitectura.md) y en la sección 4 del [informe](docs/Informe_Final_ColectaApp.pdf).
 
-* **Patrón Strategy:** resuelve la obtención de cotizaciones de distintos índices de referencia (Nafta YPF, Dólar MEP, Cajita Feliz) mediante una interfaz `CotizacionStrategy` con una implementación por índice, sin acoplar el servicio de colectas a un índice particular.
-* **Tareas programadas (Scheduler):** ejecución automática del congelamiento de valores de referencia el día hábil anterior a cada colecta. El envío automático de recordatorios por mail/push queda fuera del MVP (ver "Módulos del Backend").
-* **Seguridad y Control de Acceso:** autenticación mediante JWT, almacenamiento seguro de contraseñas y control de acceso basado en roles (RBAC).
+* **Patrón Strategy:** una implementación de `CotizacionStrategy` por índice (`NaftaYpfStrategy`, `DolarMepStrategy`, `CajitaFelizStrategy`). Si una fuente falla, se usa el último precio cargado por la organizadora.
+* **Tareas programadas:** archivo diario de la cotización del índice vigente y congelamiento de las colectas del día (con recuperación de las atrasadas), y cierre automático de colectas.
+* **Seguridad:** JWT firmado (24 h), contraseñas con BCrypt, registro solo por invitación, autorización por rol en Spring Security y por recurso en los servicios.
+* **Concurrencia:** un índice único por colecta en `precio_referencia` impide congelar dos veces si el congelamiento manual y el automático corren a la vez.
 
 ---
 
 ## 🗂️ Esquema de la Base de Datos
 
-Modelo documental en MongoDB Atlas, diseñado y aprobado en la cátedra de Bases de Datos II, actualizado de forma aditiva para esta entrega: tres colecciones — `padres` (con `hijos` embebidos), `colecta_cumpleanos` (con `aportes` embebidos) y `precio_referencia`. Detalle completo de campos, justificación de embedding/linking y datos de ejemplo en [`database/esquema_base_datos.md`](database/esquema_base_datos.md).
+Modelo documental en MongoDB Atlas. Partió del esquema aprobado en Bases de Datos II — `padres` (con `hijos` embebidos), `colecta_cumpleanos` (con `aportes` embebidos) y `precio_referencia` — y se amplió de forma aditiva con `ciclos_lectivos`, `votacion_indice`, `postulaciones_voluntarios`, `cotizacion_cargada`, `cotizacion_historica` e `invitaciones`. No hay migraciones: el backend crea las colecciones y los datos al arrancar (ver los dos modos más abajo). Detalle completo de campos, justificación de embedding/linking y datos de ejemplo en [`database/esquema_base_datos.md`](database/esquema_base_datos.md).
 
 ```mermaid
 erDiagram
@@ -156,18 +167,19 @@ erDiagram
 
 ---
 
-## 📦 Módulos del Backend (2.ª Entrega)
+## 📦 Módulos del Backend
 
-En base al esquema definido y a las reglas de negocio de este README, el backend se organiza en seis módulos funcionales para el MVP. Cada uno se detalla con su objetivo, clases principales y endpoints REST — a modo de contrato de API, para poder arrancar el frontend con datos mock que respeten la misma forma que las respuestas reales.
+El backend se organiza en seis módulos funcionales, uno por paquete. Cada uno se detalla con su objetivo, clases principales y endpoints REST.
 
 ### Módulo 1 · Autenticación y Roles
-Gestiona el acceso y diferencia permisos. Roles de sistema: `ADMINISTRADOR` y `PARTICIPANTE` ("Recaudador" no es un rol de acceso, es una condición rotativa determinada por `recaudador_id`). Alta por invitación (link/QR) con registro propio del padre.
+Gestiona el acceso y diferencia permisos. Roles de sistema: `ADMINISTRADOR` y `PARTICIPANTE` ("Recaudador" no es un rol de acceso, es una condición rotativa determinada por `recaudador_id`). Alta por invitación: la organizadora genera un código de uso único que vence a los 7 días, y la familia se registra con él. La marca de bienvenida vista se guarda en la cuenta.
 **Clases:** `AuthController`, `JwtService`, `SecurityConfig`, `Rol` (enum), `InvitacionService`.
 ```
 POST   /api/auth/invitaciones
 POST   /api/auth/registro
 POST   /api/auth/login
 GET    /api/auth/me
+PATCH  /api/auth/me/bienvenida
 ```
 
 ### Módulo 2 · Participantes
@@ -187,14 +199,19 @@ PATCH  /api/participantes/{id}/beneficiarios/{indice}/rechazar-fecha (solo admin
 La fecha solicitada se guarda en `fecha_nacimiento_solicitada`; no reemplaza la fecha vigente hasta la aprobación. Al aprobar, si la colecta del ciclo activo sigue abierta y no tiene aportes pagados, se actualiza su fecha y se invalida cualquier congelamiento previo para que el scheduler vuelva a congelar en la fecha prevista. Si ya hay al menos un aporte pagado, se conserva sin cambios la fecha y el monto congelado de esa colecta; el nuevo cumpleaños queda vigente para los ciclos siguientes. Los pagos se entienden como pagos registrados en la aplicación por el recaudador.
 
 ### Módulo 3 · Colectas
-Crea y da seguimiento a cada colecta dentro de la rueda circular anual, incluyendo la asignación del recaudador (ver decisión cerrada más abajo).
-**Clases:** `ColectaCumpleanos`, `CicloLectivo`, `ColectaController`, `ColectaService`, `AsignacionRecaudadorService`.
+Ciclos lectivos, postulación de voluntarios y armado de la rueda del año: una colecta por cada hijo de las familias activas, en orden de cumpleaños. La asignación de recaudadores (con la rotación justa) está aislada en `AsignacionRecaudadorService`.
+**Clases:** `Colecta`, `CicloLectivo`, `PostulacionVoluntario`, `ColectaController`, `CicloLectivoController`, `PostulacionVoluntarioController`, `ColectaService`, `AsignacionRecaudadorService`, `PostulacionVoluntarioService`.
 ```
-POST   /api/ciclos
+GET    /api/ciclos
+GET    /api/ciclos/{anio}/rueda                 # solo ADMINISTRADOR: vista previa o rueda armada
+POST   /api/ciclos/{anio}?primerVoluntarioId=…  # solo ADMINISTRADOR: arma la rueda (una vez por ciclo)
+PUT    /api/ciclos/{anio}/rueda/voluntario      # solo ADMINISTRADOR: cambia quién recauda el primer cumple (sin cobros)
 GET    /api/colectas?ciclo=2026
 GET    /api/colectas/{id}
-POST   /api/colectas/{id}/postular-voluntario
 GET    /api/colectas/{id}/recaudador
+POST   /api/voluntarios/{anio}                  # la familia se postula (1.ª titular, 2.ª suplente)
+GET    /api/voluntarios/{anio}/mi-postulacion
+DELETE /api/voluntarios/{anio}/mi-postulacion   # cancela; el suplente pasa a titular
 ```
 
 > El `recaudador_id` que asigna este módulo es la base del chequeo de autorización del Módulo 6: quién puede ver el estado de todos los aportes de una colecta se resuelve comparando el usuario logueado contra este campo, no con el rol genérico de JWT.
@@ -236,16 +253,18 @@ POST   /api/precios-referencia/congelar/{colectaId}
 ```
 
 ### Módulo 6 · Aportes y Pagos
-Registra la decisión de participación (`participa`) y el estado de pago de cada participante por colecta, resolviendo el problema de transparencia planteado en la propuesta original. Aplica una regla de visibilidad por autorización a nivel de recurso: cada participante ve únicamente su propia entrada; solo el recaudador de esa colecta puntual (`recaudador_id`, Módulo 3) puede ver el estado de todos y el resumen agregado. Este filtro se resuelve siempre en el backend — nunca alcanza con ocultarlo en el frontend, porque la respuesta completa quedaría expuesta a cualquiera que inspeccione la llamada a la API.
+Registra la decisión de participación (`participa`) y el estado de pago de cada participante por colecta, resolviendo el problema de transparencia planteado en la propuesta original. Aplica una regla de visibilidad por autorización a nivel de recurso: cada participante ve únicamente su propia entrada; el recaudador de esa colecta puntual (`recaudador_id`, Módulo 3) ve el estado de todos y el resumen agregado, y la organizadora ve todos los aportes para poder intervenir ante un conflicto. Este filtro se resuelve siempre en el backend — nunca alcanza con ocultarlo en el frontend, porque la respuesta completa quedaría expuesta a cualquiera que inspeccione la llamada a la API.
 **Clases:** `Aporte` (embebido, con campo `participa`), `AporteController`, `AporteService` (paquete `backend/.../aportes`). La deuda pendiente la resuelve `AporteService`; no hizo falta un `ReporteDeudaService` aparte.
 ```
-GET    /api/colectas/{id}/aportes              # recaudador: array completo · participante: solo su propia entrada
-PATCH  /api/colectas/{id}/aportes/{padreId}     # registra decisión de participación y/o marca el pago
-GET    /api/colectas/{id}/deuda-pendiente       # solo recaudador
-GET    /api/colectas/{id}/resumen               # solo recaudador: recaudado vs. monto_total_objetivo, cantidad de pendientes
+GET    /api/colectas/{id}/aportes                         # recaudador y organizadora: todos · familia: solo el suyo
+PATCH  /api/colectas/{id}/aportes/{padreId}               # participación (familia), confirmación del pago (recaudador) o anulación (organizadora)
+POST   /api/colectas/{id}/aportes/{padreId}/transferencia # la familia avisa que transfirió (número de operación opcional)
+GET    /api/colectas/{id}/resumen                         # solo recaudador
+GET    /api/colectas/{id}/deuda-pendiente                 # solo recaudador
+POST   /api/colectas/{id}/cerrar                          # solo recaudador, con el monto fijado
 ```
 
-**Reglas que aplica el backend:** solo el recaudador registra pagos (403 si no); no se registran pagos hasta que el monto esté congelado (409); en una colecta cerrada no se modifica nada (403); si alguien decide no participar, su aporte vuelve a no pagado.
+**Reglas que aplica el backend:** cada familia responde por sí misma; solo el recaudador confirma pagos y solo con el monto congelado; un pago confirmado queda trabado (el recaudador no lo deshace y la familia no cambia su participación); solo la organizadora lo anula y queda registrado cuándo; en una colecta cerrada no se modifica nada. Una tarea programada cierra las colectas cuando todas decidieron y las que participan pagaron, o a los 30 días del cumpleaños.
 
 **Aportes de cada colecta:** las colectas que genera el Módulo 3 nacen sin aportes. La primera vez que se consultan, `AporteService` crea uno por cada participante activo, menos el padre del cumpleañero, con `participa: null` y `pagado: false`. Si después se suma un participante, también se le agrega su aporte (solo en colectas abiertas).
 
@@ -253,37 +272,35 @@ GET    /api/colectas/{id}/resumen               # solo recaudador: recaudado vs.
 
 **Recordatorios de pago (dentro del MVP, sin mails):** se resuelven en el frontend con los datos que ya devuelven estos endpoints, sin campos ni endpoints nuevos. Al participante que todavía no pagó le aparece un aviso desde que el monto se congela, que sube de tono según los días que pasaron desde el cumpleaños (el festejo y la entrega del regalo suelen ser posteriores). El recaudador tiene dos botones para copiar texto: un recordatorio para el grupo de WhatsApp **sin nombres** (respeta la regla de visibilidad) y uno individual junto a cada pendiente, para mandar por privado.
 
-### Fuera de alcance del MVP
+### Fuera de alcance
 
 **Módulo 7 · Notificaciones** — enviar automáticamente por mail/push los recordatorios de pago que en el MVP se muestran dentro de la aplicación (Módulo 6), disparados tras el congelamiento (Módulo 5). Documentado como ampliación futura incremental; no requiere cambios en el esquema de datos.
 
 ### Responsables por módulo
 
 
-- **Eugenia:** Arquitectura del frontend, Aportes y Pagos e Índices de Referencia.
-- **Cintia:** Colectas y Participantes.
-- **Pablo:** Autenticación y Roles, Congelamiento de Montos y pulido de la interfaz de usuario (UI).
+- **Cintia:** Participantes y Colectas; privacidad de los datos de las familias, página del grupo y menú de navegación.
+- **Pablo:** Autenticación y Roles, Congelamiento de Montos, pulido de la interfaz y despliegue en Render.
+- **Eugenia:** Arquitectura del frontend y sistema de diseño, Índices de Referencia y Aportes y Pagos; revisión del flujo completo y sus correcciones (rueda del año y voluntarios, rotación justa, circuito de pago, cierre de colectas, ayuda al primer ingreso, datos de demostración).
 
 
 ---
 
-## 🏗️ Stack Tecnológico Proyectado
+## 🏗️ Tecnologías Utilizadas
 
-| Componente | Tecnología / Proveedor | Descripción |
+| Componente | Tecnología | Para qué / por qué |
 |---|---|---|
-| **Frontend** | React + TypeScript | Permite desarrollar rápidamente una interfaz web modular y tiene abundante documentación y recursos disponibles. |
-| **Build del frontend** | Vite | Servidor de desarrollo instantáneo y empaquetado optimizado para producción. |
-| **Estilos** | Tailwind CSS v4 | Estilado modular con clases utilitarias dentro de cada componente, generado a partir de tokens de diseño propios (colores, tipografía, radios). Garantiza consistencia visual entre los integrantes: solo se pueden usar los valores del sistema de diseño. Ver [`docs/diseno.md`](docs/diseno.md). |
-| **Navegación** | React Router | Manejo de rutas y pantallas del frontend. |
-| **Íconos** | Lucide | Set único de íconos outline, consistente en toda la interfaz. |
-| **Calidad de código (frontend)** | ESLint | Detecta errores y malas prácticas, incluidas las reglas de React Hooks. |
-| **Backend** | Java + Spring Boot | Permite mantener Java y aplicar POO. Spring Data MongoDB facilita la integración del backend con MongoDB. |
-| **Gestor de dependencias** | Gradle | Permite gestionar las dependencias y automatizar la construcción del proyecto de forma sencilla. |
-| **API** | REST | Enfoque simple y ampliamente utilizado para comunicar frontend y backend mediante HTTP y JSON. |
-| **Base de datos** | MongoDB Atlas | Permite utilizar MongoDB en la nube sin tener que administrar un servidor de base de datos propio. |
-| **Despliegue Frontend** | Render (Static Site) | Facilita el despliegue del frontend directamente desde GitHub, con integración continua por rama. |
-| **Despliegue Backend** | Render (Web Service) | Permite desplegar el backend sin administrar un servidor propio. Se evaluará el uso de Docker solo si fuera necesario. |
-| **Control de versiones** | Git + GitHub | Permite trabajar colaborativamente y cumplir con el requisito de un único repositorio para todo el proyecto. |
+| **Frontend** | React 19 + TypeScript + Vite | Interfaz modular por componentes; los tipos detectan errores contra el contrato de la API; Vite para desarrollo y build. |
+| **Estilos** | Tailwind CSS v4 (sistema de diseño "Confeti") | Tokens propios de color, tipografía y espaciado compartidos por todo el equipo. Ver [`docs/diseno.md`](docs/diseno.md). |
+| **Navegación e íconos** | React Router · Lucide | Rutas protegidas por sesión y rol; un set único de íconos. |
+| **Calidad (frontend)** | ESLint · Prettier | Reglas de React Hooks y formato consistente. |
+| **Backend** | Java 21 + Spring Boot 4 | Java de la cursada, POO, seguridad y tareas programadas. |
+| **Seguridad** | Spring Security + OAuth2 Resource Server (JWT) + BCrypt | Autenticación sin estado y autorización por rol y por recurso. |
+| **Persistencia** | Spring Data MongoDB + MongoDB Atlas | Modelo documental aprobado en Bases de Datos II, sin administrar un servidor. |
+| **Construcción y pruebas** | Gradle · JUnit 5 · Mockito · AssertJ | Dependencias, build y 93 pruebas automáticas. |
+| **Servicios externos** | DolarApi · Datos abiertos de la Secretaría de Energía | Cotización del dólar MEP y de la nafta súper YPF. |
+| **Despliegue** | Render (frontend como Static Site, backend como Web Service con Docker) | Despliegue desde el repositorio sin administrar servidores. |
+| **Control de versiones** | Git + GitHub | Repositorio único, Issues y Pull Requests. |
 
 ---
 
@@ -408,66 +425,100 @@ Las pruebas de los módulos reemplazan los repositorios por *mocks*, así que no
 
 ## ☁️ Despliegue
 
-| Componente | URL |
+| Componente | Dónde |
 |---|---|
-| Frontend (Render) | _pendiente de despliegue_ |
-| Backend (Render) | _pendiente de despliegue_ |
-| Base de datos (MongoDB Atlas) | Cluster M0 — configurado |
+| Frontend | Render (Static Site): <https://colectaapp-frontend.onrender.com/> |
+| Backend | Render (Web Service, con el [`Dockerfile`](Dockerfile) del repositorio), consumido por el frontend |
+| Base de datos | MongoDB Atlas (cluster M0) |
+
+En el sistema desplegado está cargada la **demo de mitad de año** (ver arriba). El plan gratuito de Render apaga el servidor cuando no se usa: el primer ingreso tarda y, al volver a arrancar, los datos de demostración vuelven a su estado inicial.
+
+---
+
+## ⚠️ Limitaciones
+
+* Maneja un solo grupo (un grado) con una organizadora fija.
+* La rueda se arma una vez por año: una familia que se suma después no entra en la rueda ya armada.
+* No hay una fecha límite para cargar a los hijos: la organizadora decide cuándo armar la rueda, y la aplicación le avisa qué familias todavía no cargaron.
+* El día hábil anterior al cumpleaños contempla fines de semana, no feriados.
+* La fuente pública de la nafta no estaba disponible al cierre del proyecto (error 404, verificado el 7/12/2026): el índice funciona con el precio cargado por la organizadora. La Cajita Feliz también depende de la carga manual.
+* La aplicación no mueve dinero ni puede verificar que una transferencia se haya hecho: registra lo que avisa la familia y lo que confirma el recaudador.
+* Los recordatorios funcionan dentro de la aplicación y por mensajes copiados a WhatsApp; no hay envío automático por correo o push.
+* El problema se validó con la experiencia del equipo, sin encuestas ni pruebas con usuarios externos.
+
+---
+
+## 🔭 Evolución futura
+
+* **Varios grupos por instalación**, cada uno con su organizadora. Se desarrolló como propuesta en las ramas `feature/multigrupos*`; el equipo decidió entregar la versión de un solo grupo, completa y probada. Detalle en [`MEJORAS_PROPUESTAS.md`](MEJORAS_PROPUESTAS.md).
+* **Integración con un medio de pago**, para que cada familia pague desde la aplicación y el pago quede confirmado de forma automática, sin depender del recaudador.
+* **Notificaciones automáticas** por correo o push (Módulo 7).
+* **Feriados** en el cálculo del día hábil e **incorporación de familias** a una rueda ya armada.
+* **Prueba piloto** con un grado real y encuesta a familias y organizadoras.
+* **Otros tipos de colecta** (por ejemplo, regalos en una empresa), separando un núcleo común de las reglas de cada tipo.
+
+---
+
+## 📚 Documentación
+
+| Documento | Contenido |
+|---|---|
+| [`docs/Informe_Final_ColectaApp.pdf`](docs/Informe_Final_ColectaApp.pdf) | Informe final: problema, objetivos, modelo, arquitectura, implementación, pruebas, resultados y cómo probar el sistema |
+| [Video de presentación](https://youtu.be/iISROcrc9Wk) | Explicación y demo del sistema |
+| [`database/esquema_base_datos.md`](database/esquema_base_datos.md) | Colecciones, campos, relaciones e índices de MongoDB |
+| [`database/`](database) | Exportaciones JSON de ejemplo del esquema original |
+| [`docs/arquitectura.md`](docs/arquitectura.md) | Arquitectura y despliegue |
+| [`docs/diseno.md`](docs/diseno.md) | Sistema de diseño "Confeti" y uso de Tailwind |
+| [`docs/listado-modulos.md`](docs/listado-modulos.md) | Listado de módulos (2.ª entrega) |
+| [`docs/evidencias/`](docs/evidencias) | Capturas de pantalla y de pruebas |
+| [`frontend/README.md`](frontend/README.md) | Detalle del frontend y del modo con datos de prueba |
+| [`MEJORAS_PROPUESTAS.md`](MEJORAS_PROPUESTAS.md) | Propuesta de varios grupos por instalación |
+| [`backend/.env.example`](backend/.env.example) · [`frontend/.env.example`](frontend/.env.example) | Variables de entorno, sin valores reales |
 
 ---
 
 ## 📂 Estructura del Repositorio
 
 ```text
-colectaapp/
-│
-├── frontend/              # React + TypeScript + Vite + Tailwind CSS
+TrabajoFinalIntegrador/
+├── frontend/                 # React + TypeScript + Vite + Tailwind CSS
 │   ├── src/
-│   │   ├── app/           # Router y layout principal
-│   │   ├── components/ui/ # Componentes base del sistema de diseño
-│   │   ├── features/      # Un módulo por carpeta (auth, colectas, aportes…)
-│   │   └── styles/        # tokens.css: tokens de diseño para Tailwind
-│   ├── package.json
-│   └── vite.config.ts
-│
-├── backend/               # Java + Spring Boot
-│   ├── src/
-│   │   ├── main/
-│   │   └── test/
-│   └── build.gradle
-│
-├── database/          # Esquema de datos y exports de ejemplo (Mongo)
-│   ├── esquema_base_datos.md
-│   ├── gestion_cumpleanos.padres.json
-│   ├── gestion_cumpleanos.colecta_cumpleanos.json
-│   └── gestion_cumpleanos.precio_referencia.json
-│
-├── docs/
-│   ├── listado-modulos.md
-│   ├── arquitectura.md
-│   └── diseno.md          # Sistema de diseño y uso de Tailwind
-│
-├── .gitignore
+│   │   ├── app/              # Router y layout principal
+│   │   ├── components/ui/    # Componentes base del sistema de diseño
+│   │   ├── features/         # Un módulo por carpeta (auth, colectas, aportes, índices…)
+│   │   ├── services/         # Cliente de la API y datos de prueba (mocks)
+│   │   └── styles/           # Tokens de diseño
+│   └── .env.example
+├── backend/                  # Java 21 + Spring Boot
+│   ├── src/main/java/...     # Un paquete por módulo: auth, participantes, colectas, indices, congelamiento, aportes
+│   ├── src/test/java/...     # 93 pruebas automáticas
+│   ├── build.gradle
+│   └── .env.example
+├── database/                 # Esquema documental y exportaciones de ejemplo
+├── docs/                     # Informe final, arquitectura, diseño, módulos y evidencias
+├── Dockerfile                # Imagen del backend para Render
+├── MEJORAS_PROPUESTAS.md
 └── README.md
 ```
 
 ---
 
-## 🗓️ Plan de Trabajo
+## 🗓️ Historia del Proyecto
 
 | Entrega | Fecha | Alcance |
 |---|---|---|
-| **1.ª Entrega** | 30/08 | Propuesta del proyecto, definición de alcance (caso de uso escolar), stack tecnológico proyectado y repositorio único de GitHub con los tres integrantes como colaboradores. |
-| **2.ª Entrega** | 27/09 | Diseño y listado de módulos del backend, modelo de datos definitivo y cierre de las decisiones de diseño (ver "Esquema de la Base de Datos", "Módulos del Backend" y más abajo). |
-| **Entrega Final** | 14/11 | Aplicación funcional desplegada (frontend y backend en Render), documentación completa y defensa oral. |
+| **1.ª Entrega** | 30/08/2026 | Propuesta, alcance (caso escolar), stack y repositorio único. |
+| **2.ª Entrega** | 27/09/2026 | Esquema de base de datos, listado de módulos y decisiones de diseño. |
+| **Entrega final** | Diciembre 2026 | Sistema desplegado, informe final, video y documentación. |
 
-### Decisiones de diseño cerradas en la 2.ª Entrega
+### Decisiones de diseño principales
 
-* **Asignación del recaudador por colecta:** la primera colecta del ciclo lectivo la organiza un participante voluntario (`es_primera_voluntaria: true`); si se postula más de uno, se asigna al que se postuló primero por orden cronológico. A partir de ahí, el padre cuyo hijo ya recibió la colecta anterior pasa a ser el `recaudador_id` de la colecta siguiente, sosteniendo la lógica de cadena circular. El padre beneficiario de una colecta no aporta económicamente a la colecta de su propio hijo.
-* **Alcance de las notificaciones:** los recordatorios de pago se muestran **dentro de la aplicación** y el recaudador puede copiarlos para el grupo de WhatsApp (Módulo 6). El envío automático por mail/push queda **fuera del MVP** y se documenta como ampliación futura (Módulo 7), para no sumar una dependencia externa al alcance del TIF.
-* **Índice fijo durante el ciclo:** el índice y la cantidad de unidades se votan una sola vez al inicio del ciclo lectivo y no se modifican durante el año, para que todos los cumpleañeros reciban lo mismo en unidades (Módulo 4).
-* **Congelamiento el día hábil anterior:** se mantiene para que el cumpleañero reciba el valor más actualizado posible. Como el festejo y la entrega del regalo suelen ser posteriores al cumpleaños, el período de pago continúa después de esa fecha, acompañado por los recordatorios.
-* **Visibilidad del estado de aportes:** dentro de una colecta puntual, cada participante ve únicamente su propio estado (si participa o no, si ya pagó o no); el recaudador de esa colecta es el único que ve el estado de todos y el resumen agregado (Módulo 6). Es una sola regla de autorización a nivel de recurso — no un caso especial para "esconder a los que dijeron que no" — que de paso evita que se pueda deducir por eliminación quién declinó participar.
+* **Recaudador por colecta:** el primer cumpleaños lo recauda una familia voluntaria (titular, o suplente si el titular no puede); cada colecta siguiente, la familia del cumpleaños anterior. En la versión final se agregó la **rotación justa**: el turno que le volvería a tocar a la voluntaria pasa a la familia del último cumpleaños. La familia del cumpleañero no aporta en la colecta de su hijo.
+* **Índice fijo durante el ciclo:** se vota una sola vez al inicio del año, para que todos los cumpleañeros reciban lo mismo en unidades.
+* **Congelamiento el día hábil anterior:** el cumpleañero recibe el valor más actualizado posible; el período de pago continúa después, acompañado por los recordatorios.
+* **Visibilidad de los aportes:** cada familia ve solo su estado; el recaudador de esa colecta ve el de todas, y la organizadora todo. Es una regla de autorización por recurso que se aplica en el backend.
+* **Pagos trabados:** surgió de probar el flujo completo: el recaudador ya no puede deshacer un pago confirmado; solo la organizadora puede anularlo.
+* **Notificaciones fuera del MVP:** los recordatorios se resuelven dentro de la aplicación y por WhatsApp, sin depender de un servicio externo.
 
 ---
 
@@ -475,10 +526,6 @@ colectaapp/
 
 | Nombre | Usuario de GitHub |
 |---|---|
+| Cintia García | https://github.com/Cigarcia1307 |
 | Pablo De La Puente | https://github.com/JohnTheMano |
 | Eugenia Demarchi | https://github.com/EugeniaDemarchi |
-| Cintia García | https://github.com/Cigarcia1307 |
-
-
----
-
