@@ -193,6 +193,7 @@ PUT    /api/participantes/{id} (propio o administrador)
 PATCH  /api/participantes/{id}/baja (solo administrador)
 POST   /api/participantes/{id}/beneficiarios (propio o administrador)
 PATCH  /api/participantes/{id}/beneficiarios/{indice}/solicitud-fecha (propio o administrador)
+PATCH  /api/participantes/{id}/beneficiarios/{indice}/aviso-visto (propio o administrador)
 PATCH  /api/participantes/{id}/beneficiarios/{indice}/aprobar-fecha (solo administrador)
 PATCH  /api/participantes/{id}/beneficiarios/{indice}/rechazar-fecha (solo administrador)
 ```
